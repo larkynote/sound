@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Motion &amp; Compass Synth v5 (Arpeggio)</title>
+  <title>Motion &amp; Compass Synth v7 (Bloch + Gyro + Compass)</title>
   <style>
     :root {
       --bg: #121218;
@@ -52,6 +52,40 @@
       color: var(--sub);
       margin-bottom: 10px;
       letter-spacing: 0.05em;
+    }
+    .sphere-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #blochCanvas {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 45%, #1d2236 0%, #11131b 72%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .viz-dual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .viz-canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 45%, #1b2030 0%, #11131b 75%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--sub);
     }
     .btn-main {
       width: 100%;
@@ -230,13 +264,38 @@
 <body>
 
 <div class="container">
-  <h1>Motion &amp; Compass Synth v5</h1>
+  <h1>Motion &amp; Compass Synth v7</h1>
 
   <div class="card">
     <button id="toggleBtn" class="btn-main">START / センサー開始</button>
     <div class="btn-row">
       <button id="resetOffsetBtn" class="btn-sub">東西南北オフセットリセット</button>
       <button id="resetDefaultsBtn" class="btn-sub">初期状態リセット</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ブロッホ球グラフィック（加速度ベクトル・旋回・残像）</div>
+    <div class="sphere-wrap">
+      <canvas id="blochCanvas" width="340" height="340"></canvas>
+      <div class="legend">
+        <span>シアン: 加速度ベクトル</span>
+        <span>オレンジ: 右旋回(下降)</span>
+        <span>緑: 左旋回(上昇)</span>
+        <span>黄: ジャンプ/停止フラッシュ</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">3Dジャイロ姿勢 ＆ 東西南北コンパス</div>
+    <div class="viz-dual">
+      <canvas id="gyroCanvas" class="viz-canvas" width="240" height="240"></canvas>
+      <canvas id="compassCanvas" class="viz-canvas" width="240" height="240"></canvas>
+    </div>
+    <div class="legend" style="margin-top:8px;">
+      <span>左: 3D端末姿勢 (X赤/Y緑/Z青)</span>
+      <span>右: 方位リング + 東西南北オフセット点</span>
     </div>
   </div>
 
@@ -255,6 +314,7 @@
         <option value="up">上り (低→高)</option>
         <option value="down">下り (高→低)</option>
         <option value="updown">往復 (上り→下り)</option>
+        <option value="random">ランダム</option>
       </select>
     </div>
     <div class="row">
@@ -360,7 +420,6 @@
   </div>
 
   <div class="note">
-    ・ルート音（12音）とコード種別（11種類）の2段選択で、DやEを含む全132コードに対応しています。<br>
     ・GPSは位置情報として表示するだけで、旋回音やアルペジオには使用しません。
   </div>
 </div>
@@ -369,7 +428,7 @@
 // =====================================================================
 // コード冒頭 CONFIG（初期値・パラメータはここから変更可能）
 // =====================================================================
-const STORAGE_KEY = 'motion_compass_synth_v5_settings';
+const STORAGE_KEY = 'motion_compass_synth_v7_settings';
 
 const ROOT_NOTES = [
   { name: 'C',  semitone: 0 },
@@ -388,15 +447,15 @@ const ROOT_NOTES = [
 
 const CHORD_QUALITIES = [
   { key: '',     label: 'メジャー (無印)', intervals: [0, 4, 7, 12, 16] },
-  { key: 'm',    label: 'マイナー (m)',    intervals: [0, 3, 7, 12, 15] },
-  { key: '7',    label: 'セブンス (7)',    intervals: [0, 4, 7, 10, 16] },
-  { key: 'M7',   label: 'メジャー7 (M7)',  intervals: [0, 4, 7, 11, 16] },
-  { key: 'm7',   label: 'マイナー7 (m7)',  intervals: [0, 3, 7, 10, 15] },
-  { key: 'sus4', label: 'サスフォー (sus4)',intervals: [0, 5, 7, 12, 17] },
+  { key: 'm',    label: 'マイナー (m)', intervals: [0, 3, 7, 12, 15] },
+  { key: '7',    label: 'セブンス (7)', intervals: [0, 4, 7, 10, 16] },
+  { key: 'M7',   label: 'メジャー7 (M7)', intervals: [0, 4, 7, 11, 16] },
+  { key: 'm7',   label: 'マイナー7 (m7)', intervals: [0, 3, 7, 10, 15] },
+  { key: 'sus4', label: 'サスフォー (sus4)', intervals: [0, 5, 7, 12, 17] },
   { key: 'dim',  label: 'ディミニッシュ (dim)', intervals: [0, 3, 6, 12, 15] },
   { key: 'aug',  label: 'オーギュメント (aug)', intervals: [0, 4, 8, 12, 16] },
-  { key: '6',    label: 'シックス (6)',    intervals: [0, 4, 7, 9, 16] },
-  { key: 'add9', label: 'アドナイン (add9)',intervals: [0, 4, 7, 14, 16] },
+  { key: '6',    label: 'シックス (6)', intervals: [0, 4, 7, 9, 16] },
+  { key: 'add9', label: 'アドナイン (add9)', intervals: [0, 4, 7, 14, 16] },
   { key: 'm7-5', label: 'ハーフディム (m7-5)', intervals: [0, 3, 6, 10, 15] },
 ];
 
@@ -406,7 +465,7 @@ const DEFAULT_CONFIG = {
   VOLUME: 0.45,
   DEFAULT_ROOT: 'C',
   DEFAULT_QUALITY: '',
-  ARP_PATTERN: 'up', // 'up' | 'down' | 'updown'
+  ARP_PATTERN: 'up', // 'up' | 'down' | 'updown' | 'random'
   RANDOM_CHORD_ON_JUMP: false,
   MIN_NOTES_BEFORE_RANDOM_CHORD: 8,
   SUSTAIN_ON_STOP: false,
@@ -441,9 +500,9 @@ const DEFAULT_CONFIG = {
   EVENTS: {
     turnRight: { label: '右旋回 (下降)', enabled: true,  type: 'wind' },
     turnLeft:  { label: '左旋回 (上昇)', enabled: true,  type: 'wind' },
-    riseStop:  { label: '上昇→停止',     enabled: true,  type: 'chime' },
-    fallStop:  { label: '下降→停止',     enabled: true,  type: 'thud' },
-    jump:      { label: 'ジャンプ',        enabled: true,  type: 'reel' },
+    riseStop:  { label: '上昇→停止', enabled: true,  type: 'chime' },
+    fallStop:  { label: '下降→停止', enabled: true,  type: 'thud' },
+    jump:      { label: 'ジャンプ', enabled: true,  type: 'reel' },
   },
 };
 
@@ -516,6 +575,15 @@ let lastVertEventTime = 0;
 let lastMotionEventTime = 0;
 let vertPhase = 'idle';
 
+const vizState = {
+  vecX: 0,
+  vecY: 0,
+  vecZ: 1,
+  turnRate: 0,
+  flash: 0,
+  trail: [],
+};
+
 const sensorSnapshot = {
   alpha: null, beta: null, gamma: null, compassHeading: null,
   rotAlpha: null, rotBeta: null, rotGamma: null,
@@ -539,6 +607,13 @@ const gpsToggleBtn = document.getElementById('gpsToggleBtn');
 const copySensorBtn = document.getElementById('copySensorBtn');
 const sensorDump = document.getElementById('sensorDump');
 
+const blochCanvas = document.getElementById('blochCanvas');
+const bctx = blochCanvas.getContext('2d');
+const gyroCanvas = document.getElementById('gyroCanvas');
+const gctx = gyroCanvas.getContext('2d');
+const compassCanvas = document.getElementById('compassCanvas');
+const cctx = compassCanvas.getContext('2d');
+
 const chordStat = document.getElementById('chordStat');
 const noteStat = document.getElementById('noteStat');
 const countStat = document.getElementById('countStat');
@@ -546,7 +621,6 @@ const eastStat = document.getElementById('eastStat');
 const northStat = document.getElementById('northStat');
 const vertStat = document.getElementById('vertStat');
 
-// 2段プルダウン初期化
 ROOT_NOTES.forEach(r => {
   const opt = document.createElement('option');
   opt.value = r.name;
@@ -711,6 +785,235 @@ function renderSensorDump() {
 }
 setInterval(renderSensorDump, 120);
 
+// ---------------------------------------------------------------------
+// グラフィック描画（ブロッホ球 / 3Dジャイロ / 東西南北コンパス）
+// ---------------------------------------------------------------------
+function rotate3D(x, y, z, yawDeg, pitchDeg, rollDeg) {
+  const yaw = (yawDeg * Math.PI) / 180;
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const roll = (rollDeg * Math.PI) / 180;
+
+  // roll (Z)
+  let x1 = x * Math.cos(roll) - y * Math.sin(roll);
+  let y1 = x * Math.sin(roll) + y * Math.cos(roll);
+  let z1 = z;
+
+  // pitch (X)
+  let y2 = y1 * Math.cos(pitch) - z1 * Math.sin(pitch);
+  let z2 = y1 * Math.sin(pitch) + z1 * Math.cos(pitch);
+  let x2 = x1;
+
+  // yaw (Y)
+  let x3 = x2 * Math.cos(yaw) + z2 * Math.sin(yaw);
+  let z3 = -x2 * Math.sin(yaw) + z2 * Math.cos(yaw);
+  let y3 = y2;
+
+  return { x: x3, y: y3, z: z3 };
+}
+
+function drawBlochSphere() {
+  const w = blochCanvas.width;
+  const h = blochCanvas.height;
+  const r = w * 0.34;
+  bctx.clearRect(0, 0, w, h);
+
+  bctx.save();
+  bctx.translate(w / 2, h / 2);
+
+  // フラッシュリング（ジャンプ・停止イベント）
+  if (vizState.flash > 0.02) {
+    bctx.strokeStyle = `rgba(255, 214, 70, ${vizState.flash * 0.85})`;
+    bctx.lineWidth = 5;
+    bctx.beginPath();
+    bctx.arc(0, 0, r + 14 * (1 - vizState.flash), 0, Math.PI * 2);
+    bctx.stroke();
+    vizState.flash *= 0.92;
+  }
+
+  // 外周球体
+  bctx.strokeStyle = 'rgba(149, 149, 171, 0.45)';
+  bctx.lineWidth = 1.5;
+  bctx.beginPath();
+  bctx.arc(0, 0, r, 0, Math.PI * 2);
+  bctx.stroke();
+
+  // 赤道楕円（beta傾き反映）
+  const tilt = Math.max(-0.85, Math.min(0.85, ((sensorSnapshot.beta ?? 0) / 90)));
+  bctx.strokeStyle = 'rgba(79, 140, 255, 0.35)';
+  bctx.beginPath();
+  bctx.ellipse(0, 0, r, r * Math.max(0.22, Math.abs(tilt)), 0, 0, Math.PI * 2);
+  bctx.stroke();
+
+  // 縦軸・横軸
+  bctx.strokeStyle = 'rgba(149, 149, 171, 0.25)';
+  bctx.beginPath();
+  bctx.moveTo(0, -r - 12); bctx.lineTo(0, r + 12);
+  bctx.moveTo(-r - 12, 0); bctx.lineTo(r + 12, 0);
+  bctx.stroke();
+
+  // 旋回インジケータ弧
+  if (Math.abs(vizState.turnRate) > 10) {
+    const isRight = vizState.turnRate > 0;
+    const span = Math.min(Math.PI * 0.9, Math.abs(vizState.turnRate) / 140);
+    bctx.strokeStyle = isRight ? '#ff9f43' : '#2ed573';
+    bctx.lineWidth = 5;
+    bctx.beginPath();
+    if (isRight) bctx.arc(0, 0, r + 10, -Math.PI / 2, -Math.PI / 2 + span);
+    else bctx.arc(0, 0, r + 10, -Math.PI / 2 - span, -Math.PI / 2);
+    bctx.stroke();
+  }
+  vizState.turnRate *= 0.9;
+
+  // 残像トレイル
+  vizState.trail.push({ x: vizState.vecX, y: vizState.vecY, z: vizState.vecZ });
+  if (vizState.trail.length > 26) vizState.trail.shift();
+
+  for (let i = 1; i < vizState.trail.length; i++) {
+    const p0 = vizState.trail[i - 1];
+    const p1 = vizState.trail[i];
+    const alpha = i / vizState.trail.length;
+    bctx.strokeStyle = `rgba(110, 231, 255, ${alpha * 0.45})`;
+    bctx.lineWidth = 2;
+    bctx.beginPath();
+    bctx.moveTo(p0.x * r, -p0.y * r);
+    bctx.lineTo(p1.x * r, -p1.y * r);
+    bctx.stroke();
+  }
+
+  // 加速度ベクトル矢印
+  const tipX = vizState.vecX * r;
+  const tipY = -vizState.vecY * r;
+  bctx.strokeStyle = '#38bdf8';
+  bctx.lineWidth = 3.5;
+  bctx.beginPath();
+  bctx.moveTo(0, 0);
+  bctx.lineTo(tipX, tipY);
+  bctx.stroke();
+
+  bctx.fillStyle = '#7dd3fc';
+  bctx.beginPath();
+  bctx.arc(tipX, tipY, 7, 0, Math.PI * 2);
+  bctx.fill();
+
+  vizState.vecX *= 0.92;
+  vizState.vecY *= 0.92;
+  vizState.vecZ = vizState.vecZ * 0.92 + 0.08;
+
+  bctx.restore();
+}
+
+function drawGyroAndCompass() {
+  const beta = sensorSnapshot.beta ?? 0;
+  const gamma = sensorSnapshot.gamma ?? 0;
+  const heading = typeof sensorSnapshot.compassHeading === 'number'
+    ? sensorSnapshot.compassHeading
+    : ((360 - (sensorSnapshot.alpha ?? 0)) % 360);
+
+  // 1) 3Dジャイロ姿勢（スマホ板モデル）
+  const gw = gyroCanvas.width;
+  const gh = gyroCanvas.height;
+  gctx.clearRect(0, 0, gw, gh);
+  gctx.save();
+  gctx.translate(gw / 2, gh / 2);
+
+  const rawCorners = [
+    [-36, -64, 0],
+    [36, -64, 0],
+    [36, 64, 0],
+    [-36, 64, 0],
+  ];
+  const proj = rawCorners.map(([x, y, z]) => {
+    const p = rotate3D(x, y, z, heading * 0.35, beta, gamma);
+    const scale = 260 / (260 + p.z);
+    return { x: p.x * scale, y: p.y * scale };
+  });
+
+  gctx.fillStyle = 'rgba(79, 140, 255, 0.22)';
+  gctx.strokeStyle = '#4f8cff';
+  gctx.lineWidth = 2.5;
+  gctx.beginPath();
+  proj.forEach((p, i) => (i === 0 ? gctx.moveTo(p.x, p.y) : gctx.lineTo(p.x, p.y)));
+  gctx.closePath();
+  gctx.fill();
+  gctx.stroke();
+
+  // 軸表示 (X=赤, Y=緑, Z=青)
+  const axes = [
+    { v: [58, 0, 0], col: '#ff6b6b', lbl: 'X' },
+    { v: [0, -58, 0], col: '#2ed573', lbl: 'Y' },
+    { v: [0, 0, 58], col: '#38bdf8', lbl: 'Z' },
+  ];
+  axes.forEach(ax => {
+    const p = rotate3D(ax.v[0], ax.v[1], ax.v[2], heading * 0.35, beta, gamma);
+    gctx.strokeStyle = ax.col;
+    gctx.lineWidth = 2;
+    gctx.beginPath();
+    gctx.moveTo(0, 0);
+    gctx.lineTo(p.x, p.y);
+    gctx.stroke();
+    gctx.fillStyle = ax.col;
+    gctx.font = 'bold 11px sans-serif';
+    gctx.fillText(ax.lbl, p.x + 4, p.y + 4);
+  });
+  gctx.restore();
+
+  // 2) 東西南北コンパスリング + オフセット点
+  const cw = compassCanvas.width;
+  const ch = compassCanvas.height;
+  const cr = cw * 0.34;
+  cctx.clearRect(0, 0, cw, ch);
+  cctx.save();
+  cctx.translate(cw / 2, ch / 2);
+
+  cctx.strokeStyle = 'rgba(149, 149, 171, 0.45)';
+  cctx.lineWidth = 2;
+  cctx.beginPath();
+  cctx.arc(0, 0, cr, 0, Math.PI * 2);
+  cctx.stroke();
+
+  // 上向き基準マーカー
+  cctx.strokeStyle = '#ffd446';
+  cctx.beginPath();
+  cctx.moveTo(0, -cr - 10);
+  cctx.lineTo(0, -cr + 8);
+  cctx.stroke();
+
+  const dirs = [
+    { lbl: 'N', deg: 0, col: '#ff6b6b' },
+    { lbl: 'E', deg: 90, col: '#f2f2f7' },
+    { lbl: 'S', deg: 180, col: '#f2f2f7' },
+    { lbl: 'W', deg: 270, col: '#f2f2f7' },
+  ];
+  cctx.font = 'bold 13px sans-serif';
+  dirs.forEach(d => {
+    const rad = ((d.deg - heading) * Math.PI) / 180;
+    const x = Math.sin(rad) * (cr - 18);
+    const y = -Math.cos(rad) * (cr - 18);
+    cctx.fillStyle = d.col;
+    cctx.fillText(d.lbl, x - 5, y + 5);
+  });
+
+  // 東西南北オフセットの現在位置ドット
+  const ox = (eastOffset / CONFIG.EAST_WEST_MAX_UNITS) * (cr * 0.72);
+  const oy = -(northOffset / CONFIG.NORTH_SOUTH_MAX_UNITS) * (cr * 0.72);
+  cctx.fillStyle = '#38bdf8';
+  cctx.beginPath();
+  cctx.arc(ox, oy, 6, 0, Math.PI * 2);
+  cctx.fill();
+
+  cctx.restore();
+}
+
+function vizLoop() {
+  drawBlochSphere();
+  drawGyroAndCompass();
+  requestAnimationFrame(vizLoop);
+}
+requestAnimationFrame(vizLoop);
+
+// ---------------------------------------------------------------------
+// Audio & バックグラウンド維持
+// ---------------------------------------------------------------------
 function initAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -884,6 +1187,10 @@ function triggerEvent(eventKey, pitchDir) {
   const cfg = CONFIG.EVENTS[eventKey];
   if (!cfg || !cfg.enabled) return;
   playEventSound(cfg.type, pitchDir);
+  vizState.flash = 1.0;
+
+  if (eventKey === 'turnRight') vizState.turnRate = Math.max(vizState.turnRate, 130);
+  if (eventKey === 'turnLeft') vizState.turnRate = Math.min(vizState.turnRate, -130);
 
   if (eventKey === 'jump' && CONFIG.RANDOM_CHORD_ON_JUMP) {
     if (notesPlayedSinceChordChange >= CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD) {
@@ -971,11 +1278,16 @@ function scheduleStep() {
 
   if (active && voices.length > 0) {
     const pool = getChordNotes();
-    const eastNorm = Math.max(-1, Math.min(1, eastOffset / CONFIG.EAST_WEST_MAX_UNITS));
-    const eastStepBoost = Math.round(eastNorm * 2);
-    const idx = ((arpCursor + eastStepBoost) % pool.length + pool.length) % pool.length;
-    const midiNote = pool[idx];
-    arpCursor = (arpCursor + 1) % pool.length;
+    let midiNote;
+    if (CONFIG.ARP_PATTERN === 'random') {
+      midiNote = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      const eastNorm = Math.max(-1, Math.min(1, eastOffset / CONFIG.EAST_WEST_MAX_UNITS));
+      const eastStepBoost = Math.round(eastNorm * 2);
+      const idx = ((arpCursor + eastStepBoost) % pool.length + pool.length) % pool.length;
+      midiNote = pool[idx];
+      arpCursor = (arpCursor + 1) % pool.length;
+    }
 
     notesPlayedSinceChordChange++;
     noteStat.textContent = midiToName(midiNote);
@@ -1011,6 +1323,7 @@ function handleOrientation(event) {
       let delta = event.alpha - lastAlphaForFallback;
       if (delta > 180) delta -= 360;
       if (delta < -180) delta += 360;
+      vizState.turnRate = delta * 12;
       const now = performance.now();
       if (now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
         if (delta > 28) { lastTurnTime = now; triggerEvent('turnRight', 'down'); }
@@ -1032,13 +1345,16 @@ function handleMotion(event) {
     sensorSnapshot.rotBeta = rot.beta;
     sensorSnapshot.rotGamma = rot.gamma;
 
-    if (typeof rot.alpha === 'number' && now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
-      if (rot.alpha > CONFIG.TURN_RATE_THRESHOLD) {
-        lastTurnTime = now;
-        triggerEvent('turnRight', 'down');
-      } else if (rot.alpha < -CONFIG.TURN_RATE_THRESHOLD) {
-        lastTurnTime = now;
-        triggerEvent('turnLeft', 'up');
+    if (typeof rot.alpha === 'number') {
+      vizState.turnRate = rot.alpha;
+      if (now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
+        if (rot.alpha > CONFIG.TURN_RATE_THRESHOLD) {
+          lastTurnTime = now;
+          triggerEvent('turnRight', 'down');
+        } else if (rot.alpha < -CONFIG.TURN_RATE_THRESHOLD) {
+          lastTurnTime = now;
+          triggerEvent('turnLeft', 'up');
+        }
       }
     }
   }
@@ -1053,6 +1369,12 @@ function handleMotion(event) {
 
   const ax = acc.x || 0, ay = acc.y || 0, az = acc.z || 0;
   const mag = Math.sqrt(ax * ax + ay * ay + az * az);
+
+  // ブロッホ球ベクトル更新
+  const normScale = Math.max(1, mag);
+  vizState.vecX = Math.max(-1, Math.min(1, ax / 9.8));
+  vizState.vecY = Math.max(-1, Math.min(1, az / 9.8));
+  vizState.vecZ = Math.max(-1, Math.min(1, ay / normScale));
 
   if (mag > CONFIG.JUMP_ACCEL_THRESHOLD && (now - lastJumpTime) > CONFIG.JUMP_COOLDOWN_MS) {
     lastJumpTime = now;
