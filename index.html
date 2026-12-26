@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Motion &amp; Compass Synth v3</title>
+  <title>Motion &amp; Compass Synth v4 (Arpeggio)</title>
   <style>
     :root {
       --bg: #121218;
@@ -28,7 +28,7 @@
     }
     .container {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -183,11 +183,23 @@
     }
     .stat-val {
       display: block;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: bold;
       color: var(--text);
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
+    }
+    .sensor-dump {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: #d6d6e6;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .pad-grid {
       display: grid;
@@ -214,7 +226,7 @@
 <body>
 
 <div class="container">
-  <h1>Motion &amp; Compass Synth v3</h1>
+  <h1>Motion &amp; Compass Synth v4</h1>
 
   <div class="card">
     <button id="toggleBtn" class="btn-main">START / センサー開始</button>
@@ -225,38 +237,21 @@
   </div>
 
   <div class="card">
-    <div class="card-title">動作イベント SE 設定（個別ON/OFF・音色）</div>
-    <div id="eventSettingsContainer"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">ループ音色の ON / OFF（複数選択可）</div>
-    <div class="sound-list">
-      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="sine" checked> サイン波</label>
-      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="footstep" checked> RPGの足音</label>
-      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="retro"> レトロ (8-bit)</label>
-      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="marimba"> 木琴・マリンバ</label>
-      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="bell"> ベル・チャイム</label>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">和音（コード）＆ 停止時挙動</div>
+    <div class="card-title">ギターコード ＆ アルペジオ設定</div>
     <div class="row">
-      <label for="chordSelect">和音コード</label>
-      <select id="chordSelect">
-        <option value="single">単音 (Root)</option>
-        <option value="major" selected>Major (長三和音)</option>
-        <option value="minor">Minor (短三和音)</option>
-        <option value="7">7th (属七)</option>
-        <option value="maj7">Maj7 (長七)</option>
-        <option value="sus4">Sus4</option>
-        <option value="dim">Dim (減三和音)</option>
-        <option value="power">Power (5th)</option>
+      <label for="chordSelect">コード名</label>
+      <select id="chordSelect"></select>
+    </div>
+    <div class="row">
+      <label for="arpPatternSelect">アルペジオ順</label>
+      <select id="arpPatternSelect">
+        <option value="up">上り (低→高)</option>
+        <option value="down">下り (高→低)</option>
+        <option value="updown">往復 (上り→下り)</option>
       </select>
     </div>
     <div class="row">
-      <label for="randomChordToggle">ジャンプ時にコードをランダム変更</label>
+      <label for="randomChordToggle">条件を満たしたジャンプでコード変更</label>
       <label class="switch">
         <input type="checkbox" id="randomChordToggle">
         <span class="slider"></span>
@@ -272,6 +267,22 @@
   </div>
 
   <div class="card">
+    <div class="card-title">動作イベント SE 設定（個別ON/OFF・音色）</div>
+    <div id="eventSettingsContainer"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">アルペジオ音色の ON / OFF（複数選択可）</div>
+    <div class="sound-list">
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="sine" checked> サイン波</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="footstep" checked> RPGの足音</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="retro"> レトロ (8-bit)</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="marimba"> 木琴・マリンバ</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="bell"> ベル・チャイム</label>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="card-title">パラメータ設定（スライダー / 数値入力・自動保存）</div>
 
     <div class="param-group">
@@ -281,21 +292,21 @@
     </div>
 
     <div class="param-group">
-      <label for="baseFreqRange">基準周波数 (Hz)</label>
-      <input type="range" id="baseFreqRange" min="110" max="880" step="1">
-      <input type="number" id="baseFreqNum" min="110" max="880" step="1">
-    </div>
-
-    <div class="param-group">
-      <label for="eastRange">東西 音程レンジ (半音)</label>
-      <input type="range" id="eastRange" min="3" max="36" step="1">
-      <input type="number" id="eastNum" min="3" max="36" step="1">
+      <label for="minNotesRange">ランダム変更に必要な発音数</label>
+      <input type="range" id="minNotesRange" min="1" max="32" step="1">
+      <input type="number" id="minNotesNum" min="1" max="32" step="1">
     </div>
 
     <div class="param-group">
       <label for="jumpThreshRange">ジャンプ検知閾値</label>
       <input type="range" id="jumpThreshRange" min="3" max="25" step="0.5">
       <input type="number" id="jumpThreshNum" min="3" max="25" step="0.5">
+    </div>
+
+    <div class="param-group">
+      <label for="turnThreshRange">旋回検知閾値 (°/s)</label>
+      <input type="range" id="turnThreshRange" min="20" max="240" step="5">
+      <input type="number" id="turnThreshNum" min="20" max="240" step="5">
     </div>
 
     <div class="param-group">
@@ -308,13 +319,22 @@
   <div class="card">
     <div class="card-title">リアルタイム状態</div>
     <div class="status-grid">
-      <div class="stat-box">東西 (音程)<span id="eastStat" class="stat-val">0.0</span></div>
+      <div class="stat-box">コード<span id="chordStat" class="stat-val">C</span></div>
+      <div class="stat-box">アルペジオ音<span id="noteStat" class="stat-val">-</span></div>
+      <div class="stat-box">発音カウンタ<span id="countStat" class="stat-val">0 / 8</span></div>
+      <div class="stat-box">東西 (ステップ)<span id="eastStat" class="stat-val">0.0</span></div>
       <div class="stat-box">南北 (長さ)<span id="northStat" class="stat-val">0.0</span></div>
-      <div class="stat-box">速度 / 間隔<span id="speedStat" class="stat-val">停止</span></div>
       <div class="stat-box">上下状態<span id="vertStat" class="stat-val">静止</span></div>
-      <div class="stat-box">旋回角速度<span id="turnStat" class="stat-val">0°/s</span></div>
-      <div class="stat-box">現在のコード<span id="chordStat" class="stat-val">major</span></div>
     </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">センサー生値リアルタイム表示（コンパス / ジャイロ / 加速度 / GPS）</div>
+    <div class="btn-row" style="margin-top:0; margin-bottom:8px;">
+      <button id="gpsToggleBtn" class="btn-sub">GPS表示: OFF（タップで取得）</button>
+      <button id="copySensorBtn" class="btn-sub">センサー値をコピー</button>
+    </div>
+    <div id="sensorDump" class="sensor-dump">待機中...</div>
   </div>
 
   <div class="card">
@@ -326,15 +346,15 @@
       <button class="pad-btn" id="testRiseStop">上昇→停止</button>
       <button class="pad-btn" id="testFallStop">下降→停止</button>
       <button class="pad-btn" id="testStop">ループ停止</button>
-      <button class="pad-btn" id="testEast">東 (高音)</button>
-      <button class="pad-btn" id="testWest">西 (低音)</button>
+      <button class="pad-btn" id="testEast">東 (次の高音)</button>
+      <button class="pad-btn" id="testWest">西 (低い側へ)</button>
       <button class="pad-btn" id="testNorth">北 (長く)</button>
     </div>
   </div>
 
   <div class="note">
-    ・設定は Cookie を使わず <code>localStorage</code> に自動保存されます。<br>
-    ・上昇/下降は、上下方向へ動いたあとに加速度が止まった/反転したタイミングで発火します。
+    ・左右の旋回はジャイロの <code>rotationRate.alpha</code>（足りない端末は <code>alpha</code> 差分）で判定します。<br>
+    ・GPSは位置情報として表示するだけで、旋回音やアルペジオには使用しません。
   </div>
 </div>
 
@@ -342,32 +362,50 @@
 // =====================================================================
 // コード冒頭 CONFIG（初期値・パラメータはここから変更可能）
 // =====================================================================
-const STORAGE_KEY = 'motion_compass_synth_v3_settings';
+const STORAGE_KEY = 'motion_compass_synth_v4_settings';
+
+// ギターでおなじみのコード定義（MIDIノート番号の配列：C3=48基準）
+const GUITAR_CHORDS = {
+  C:     [48, 52, 55, 60, 64],
+  Dm:    [50, 53, 57, 62, 65],
+  Em:    [52, 55, 59, 64, 67],
+  F:     [53, 57, 60, 65, 69],
+  G:     [55, 59, 62, 67, 71],
+  Am:    [57, 60, 64, 69, 72],
+  Bdim:  [59, 62, 65, 71, 74],
+  C7:    [48, 52, 55, 58, 64],
+  G7:    [55, 59, 62, 65, 71],
+  CM7:   [48, 52, 55, 59, 64],
+  Am7:   [57, 60, 64, 67, 72],
+  Dsus4: [50, 55, 57, 62, 67],
+};
+const CHORD_NAMES = Object.keys(GUITAR_CHORDS);
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const DEFAULT_CONFIG = {
   VOLUME: 0.45,
-  BASE_FREQ: 440,
-  EAST_WEST_MAX_UNITS: 12,
-  NORTH_SOUTH_MAX_UNITS: 12,
-  EAST_SEMITONES_RANGE: 18,
-  DEFAULT_CHORD: 'major',
-  RANDOM_CHORD_ON_JUMP: false,
+  DEFAULT_CHORD: 'C',
+  ARP_PATTERN: 'up', // 'up' | 'down' | 'updown'
+  RANDOM_CHORD_ON_JUMP: true,
+  MIN_NOTES_BEFORE_RANDOM_CHORD: 8,
   SUSTAIN_ON_STOP: false,
 
-  MIN_INTERVAL_MS: 95,
-  MAX_INTERVAL_MS: 750,
-  DEFAULT_INTERVAL_MS: 360,
+  EAST_WEST_MAX_UNITS: 12,
+  NORTH_SOUTH_MAX_UNITS: 12,
 
-  MIN_NOTE_DUR_SEC: 0.06,
+  MIN_INTERVAL_MS: 110,
+  MAX_INTERVAL_MS: 720,
+  DEFAULT_INTERVAL_MS: 320,
+
+  MIN_NOTE_DUR_SEC: 0.08,
   MAX_NOTE_DUR_SEC: 0.85,
   SOUTH_FOOTSTEP_REST_MULT: 2.2,
 
   JUMP_ACCEL_THRESHOLD: 9.0,
   JUMP_COOLDOWN_MS: 550,
-  TURN_RATE_THRESHOLD: 95,
-  TURN_COOLDOWN_MS: 850,
+  TURN_RATE_THRESHOLD: 85,
+  TURN_COOLDOWN_MS: 750,
 
-  // 上昇/下降の停止検知パラメータ
   VERT_MOVE_THRESHOLD: 2.2,
   VERT_STOP_THRESHOLD: 0.8,
   VERT_COOLDOWN_MS: 450,
@@ -375,7 +413,7 @@ const DEFAULT_CONFIG = {
   MOVE_THRESHOLD: 0.35,
   STOP_TIMEOUT_MS: 650,
   VELOCITY_DECAY: 0.94,
-  OFFSET_DECAY: 0.992,
+  OFFSET_DECAY: 0.994,
 
   LOOP_SOUNDS: ['sine', 'footstep'],
 
@@ -400,18 +438,6 @@ const EVENT_SOUND_OPTIONS = [
   { value: 'cymbal',       label: 'シンバル' },
   { value: 'explosion',    label: '爆発音' },
 ];
-
-const CHORDS = {
-  single: [0],
-  major:  [0, 4, 7],
-  minor:  [0, 3, 7],
-  '7':    [0, 4, 7, 10],
-  maj7:   [0, 4, 7, 11],
-  sus4:   [0, 5, 7],
-  dim:    [0, 3, 6],
-  power:  [0, 7, 12],
-};
-const CHORD_KEYS = Object.keys(CHORDS);
 // =====================================================================
 
 function cloneDefaults() {
@@ -428,10 +454,7 @@ function loadConfig() {
       ...base,
       ...saved,
       LOOP_SOUNDS: Array.isArray(saved.LOOP_SOUNDS) ? saved.LOOP_SOUNDS : base.LOOP_SOUNDS,
-      EVENTS: {
-        ...base.EVENTS,
-        ...(saved.EVENTS || {}),
-      },
+      EVENTS: { ...base.EVENTS, ...(saved.EVENTS || {}) },
     };
   } catch (e) {
     return base;
@@ -439,9 +462,7 @@ function loadConfig() {
 }
 
 function saveConfig() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(CONFIG));
-  } catch (e) {}
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(CONFIG)); } catch (e) {}
 }
 
 let CONFIG = loadConfig();
@@ -455,37 +476,66 @@ let wakeLock = null;
 let isRunning = false;
 let noteTimer = null;
 
+let currentChord = GUITAR_CHORDS[CONFIG.DEFAULT_CHORD] ? CONFIG.DEFAULT_CHORD : 'C';
+let arpCursor = 0;
+let notesPlayedSinceChordChange = 0;
+let voiceIndex = 0;
+
 let currentAlphaDeg = 0;
+let lastAlphaForFallback = null;
 let eastOffset = 0;
 let northOffset = 0;
 let speedMag = 0;
 let currentInterval = CONFIG.DEFAULT_INTERVAL_MS;
-let currentChord = CONFIG.DEFAULT_CHORD;
 let lastMotionTime = 0;
 let lastJumpTime = 0;
 let lastTurnTime = 0;
 let lastVertEventTime = 0;
 let lastMotionEventTime = 0;
-let voiceIndex = 0;
+let vertPhase = 'idle';
 
-// 上昇・下降のピーク追跡
-let vertPhase = 'idle'; // 'idle' | 'rising' | 'falling'
+// センサー生値スナップショット
+const sensorSnapshot = {
+  alpha: null,
+  beta: null,
+  gamma: null,
+  compassHeading: null,
+  rotAlpha: null,
+  rotBeta: null,
+  rotGamma: null,
+  accX: null, accY: null, accZ: null,
+  accGX: null, accGY: null, accGZ: null,
+  gpsLat: null, gpsLon: null, gpsSpeed: null, gpsHeading: null, gpsAccuracy: null,
+};
+let gpsWatchId = null;
 
-// UI参照
+// UI要素
 const toggleBtn = document.getElementById('toggleBtn');
 const resetOffsetBtn = document.getElementById('resetOffsetBtn');
 const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
-const eventSettingsContainer = document.getElementById('eventSettingsContainer');
 const chordSelect = document.getElementById('chordSelect');
+const arpPatternSelect = document.getElementById('arpPatternSelect');
 const randomChordToggle = document.getElementById('randomChordToggle');
 const sustainToggle = document.getElementById('sustainToggle');
+const eventSettingsContainer = document.getElementById('eventSettingsContainer');
+const gpsToggleBtn = document.getElementById('gpsToggleBtn');
+const copySensorBtn = document.getElementById('copySensorBtn');
+const sensorDump = document.getElementById('sensorDump');
 
+const chordStat = document.getElementById('chordStat');
+const noteStat = document.getElementById('noteStat');
+const countStat = document.getElementById('countStat');
 const eastStat = document.getElementById('eastStat');
 const northStat = document.getElementById('northStat');
-const speedStat = document.getElementById('speedStat');
 const vertStat = document.getElementById('vertStat');
-const turnStat = document.getElementById('turnStat');
-const chordStat = document.getElementById('chordStat');
+
+// コードプルダウン初期化
+CHORD_NAMES.forEach(name => {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = name;
+  chordSelect.appendChild(opt);
+});
 
 function renderEventSettings() {
   eventSettingsContainer.innerHTML = '';
@@ -504,28 +554,20 @@ function renderEventSettings() {
       if (opt.value === cfg.type) o.selected = true;
       select.appendChild(o);
     });
-    select.addEventListener('change', () => {
-      CONFIG.EVENTS[key].type = select.value;
-      saveConfig();
-    });
+    select.addEventListener('change', () => { CONFIG.EVENTS[key].type = select.value; saveConfig(); });
 
     const swLabel = document.createElement('label');
     swLabel.className = 'switch';
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = !!cfg.enabled;
-    cb.addEventListener('change', () => {
-      CONFIG.EVENTS[key].enabled = cb.checked;
-      saveConfig();
-    });
+    cb.addEventListener('change', () => { CONFIG.EVENTS[key].enabled = cb.checked; saveConfig(); });
     const slider = document.createElement('span');
     slider.className = 'slider';
     swLabel.appendChild(cb);
     swLabel.appendChild(slider);
 
-    row.appendChild(label);
-    row.appendChild(select);
-    row.appendChild(swLabel);
+    row.appendChild(label); row.appendChild(select); row.appendChild(swLabel);
     eventSettingsContainer.appendChild(row);
   });
 }
@@ -547,54 +589,52 @@ function bindPair(rangeId, numId, onChange, initialVal) {
 
 function syncUIFromConfig() {
   renderEventSettings();
-
   document.querySelectorAll('.loop-toggle').forEach(cb => {
     cb.checked = CONFIG.LOOP_SOUNDS.includes(cb.value);
   });
-
-  currentChord = CONFIG.DEFAULT_CHORD;
-  chordSelect.value = CONFIG.DEFAULT_CHORD;
+  currentChord = GUITAR_CHORDS[CONFIG.DEFAULT_CHORD] ? CONFIG.DEFAULT_CHORD : 'C';
+  chordSelect.value = currentChord;
+  arpPatternSelect.value = CONFIG.ARP_PATTERN || 'up';
   randomChordToggle.checked = !!CONFIG.RANDOM_CHORD_ON_JUMP;
   sustainToggle.checked = !!CONFIG.SUSTAIN_ON_STOP;
 
   const pairs = [
     ['volumeRange', 'volumeNum', CONFIG.VOLUME],
-    ['baseFreqRange', 'baseFreqNum', CONFIG.BASE_FREQ],
-    ['eastRange', 'eastNum', CONFIG.EAST_SEMITONES_RANGE],
+    ['minNotesRange', 'minNotesNum', CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD],
     ['jumpThreshRange', 'jumpThreshNum', CONFIG.JUMP_ACCEL_THRESHOLD],
+    ['turnThreshRange', 'turnThreshNum', CONFIG.TURN_RATE_THRESHOLD],
     ['restMultRange', 'restMultNum', CONFIG.SOUTH_FOOTSTEP_REST_MULT],
   ];
   pairs.forEach(([rId, nId, val]) => {
     document.getElementById(rId).value = val;
     document.getElementById(nId).value = val;
   });
-
   if (masterGain) masterGain.gain.value = CONFIG.VOLUME;
-  chordStat.textContent = currentChord;
+  updateStatsUI();
 }
 
-bindPair('volumeRange', 'volumeNum', v => {
-  CONFIG.VOLUME = v;
-  if (masterGain) masterGain.gain.value = v;
-}, CONFIG.VOLUME);
-bindPair('baseFreqRange', 'baseFreqNum', v => { CONFIG.BASE_FREQ = v; }, CONFIG.BASE_FREQ);
-bindPair('eastRange', 'eastNum', v => { CONFIG.EAST_SEMITONES_RANGE = v; }, CONFIG.EAST_SEMITONES_RANGE);
+bindPair('volumeRange', 'volumeNum', v => { CONFIG.VOLUME = v; if (masterGain) masterGain.gain.value = v; }, CONFIG.VOLUME);
+bindPair('minNotesRange', 'minNotesNum', v => { CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD = Math.max(1, Math.round(v)); }, CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD);
 bindPair('jumpThreshRange', 'jumpThreshNum', v => { CONFIG.JUMP_ACCEL_THRESHOLD = v; }, CONFIG.JUMP_ACCEL_THRESHOLD);
+bindPair('turnThreshRange', 'turnThreshNum', v => { CONFIG.TURN_RATE_THRESHOLD = v; }, CONFIG.TURN_RATE_THRESHOLD);
 bindPair('restMultRange', 'restMultNum', v => { CONFIG.SOUTH_FOOTSTEP_REST_MULT = v; }, CONFIG.SOUTH_FOOTSTEP_REST_MULT);
 
 document.querySelectorAll('.loop-toggle').forEach(cb => {
   cb.addEventListener('change', () => {
-    CONFIG.LOOP_SOUNDS = Array.from(document.querySelectorAll('.loop-toggle'))
-      .filter(el => el.checked)
-      .map(el => el.value);
+    CONFIG.LOOP_SOUNDS = Array.from(document.querySelectorAll('.loop-toggle')).filter(el => el.checked).map(el => el.value);
     saveConfig();
   });
 });
 
 chordSelect.addEventListener('change', () => {
   currentChord = chordSelect.value;
-  CONFIG.DEFAULT_CHORD = chordSelect.value;
-  chordStat.textContent = currentChord;
+  CONFIG.DEFAULT_CHORD = currentChord;
+  notesPlayedSinceChordChange = 0;
+  saveConfig();
+  updateStatsUI();
+});
+arpPatternSelect.addEventListener('change', () => {
+  CONFIG.ARP_PATTERN = arpPatternSelect.value;
   saveConfig();
 });
 randomChordToggle.addEventListener('change', () => {
@@ -605,6 +645,24 @@ sustainToggle.addEventListener('change', () => {
   CONFIG.SUSTAIN_ON_STOP = sustainToggle.checked;
   saveConfig();
 });
+
+function updateStatsUI() {
+  chordStat.textContent = currentChord;
+  countStat.textContent = `${notesPlayedSinceChordChange} / ${CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD}`;
+  eastStat.textContent = eastOffset.toFixed(1);
+  northStat.textContent = northOffset.toFixed(1);
+}
+
+function renderSensorDump() {
+  const f = (v, d = 2) => (typeof v === 'number' && !Number.isNaN(v) ? v.toFixed(d) : '-');
+  sensorDump.textContent =
+`[Compass] alpha=${f(sensorSnapshot.alpha,1)}°  beta=${f(sensorSnapshot.beta,1)}°  gamma=${f(sensorSnapshot.gamma,1)}°  heading=${f(sensorSnapshot.compassHeading,1)}°
+[Gyro   ] rAlpha=${f(sensorSnapshot.rotAlpha,1)}°/s  rBeta=${f(sensorSnapshot.rotBeta,1)}°/s  rGamma=${f(sensorSnapshot.rotGamma,1)}°/s
+[Acc    ] x=${f(sensorSnapshot.accX)}  y=${f(sensorSnapshot.accY)}  z=${f(sensorSnapshot.accZ)}
+[Acc+G  ] x=${f(sensorSnapshot.accGX)}  y=${f(sensorSnapshot.accGY)}  z=${f(sensorSnapshot.accGZ)}
+[GPS    ] lat=${f(sensorSnapshot.gpsLat,5)}  lon=${f(sensorSnapshot.gpsLon,5)}  spd=${f(sensorSnapshot.gpsSpeed,1)}m/s  acc=${f(sensorSnapshot.gpsAccuracy,0)}m`;
+}
+setInterval(renderSensorDump, 120);
 
 // ---------------------------------------------------------------------
 // Audio & バックグラウンド維持
@@ -648,8 +706,17 @@ function stopKeepAlive() {
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function midiToName(midi) {
+  const octave = Math.floor(midi / 12) - 1;
+  return `${NOTE_NAMES[midi % 12]}${octave}`;
+}
+
 // ---------------------------------------------------------------------
-// 統一イベントSEエンジン（pitchDir: 'down' | 'up' | 'neutral'）
+// イベントSE
 // ---------------------------------------------------------------------
 function playEventSound(soundType, pitchDir = 'neutral') {
   initAudio();
@@ -660,12 +727,9 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     const src = audioCtx.createBufferSource();
     src.buffer = getNoiseBuffer();
     const bp = audioCtx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.value = 2.4;
-    const startHz = pitchDir === 'down' ? 1700 : 240;
-    const endHz = pitchDir === 'down' ? 240 : 1850;
-    bp.frequency.setValueAtTime(startHz, now);
-    bp.frequency.exponentialRampToValueAtTime(endHz, now + 0.55);
+    bp.type = 'bandpass'; bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(pitchDir === 'down' ? 1700 : 240, now);
+    bp.frequency.exponentialRampToValueAtTime(pitchDir === 'down' ? 240 : 1850, now + 0.55);
     const env = audioCtx.createGain();
     env.gain.setValueAtTime(0.001, now);
     env.gain.linearRampToValueAtTime(0.65, now + 0.14);
@@ -678,8 +742,7 @@ function playEventSound(soundType, pitchDir = 'neutral') {
       const src = audioCtx.createBufferSource();
       src.buffer = getNoiseBuffer();
       const hp = audioCtx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(1400 * dirScale, t);
+      hp.type = 'highpass'; hp.frequency.setValueAtTime(1400 * dirScale, t);
       const env = audioCtx.createGain();
       env.gain.setValueAtTime(0.55, t);
       env.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
@@ -687,14 +750,12 @@ function playEventSound(soundType, pitchDir = 'neutral') {
       src.start(t); src.stop(t + 0.035);
     }
   } else if (soundType === 'reel') {
-    // 釣りリール風の連続ラチェット
-    const steps = 8;
-    for (let i = 0; i < steps; i++) {
+    for (let i = 0; i < 8; i++) {
       const t = now + i * 0.042;
       const osc = audioCtx.createOscillator();
       const env = audioCtx.createGain();
-      const f = pitchDir === 'down' ? (900 - i * 65) : (520 + i * 75);
       osc.type = 'triangle';
+      const f = pitchDir === 'down' ? (900 - i * 65) : (520 + i * 75);
       osc.frequency.setValueAtTime(Math.max(140, f), t);
       env.gain.setValueAtTime(0.35, t);
       env.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
@@ -712,7 +773,6 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     osc.connect(env); env.connect(masterGain);
     osc.start(now); osc.stop(now + 0.26);
   } else if (soundType === 'thud') {
-    // ドシン
     const osc = audioCtx.createOscillator();
     const env = audioCtx.createGain();
     osc.type = 'sine';
@@ -723,9 +783,7 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     osc.connect(env); env.connect(masterGain);
     osc.start(now); osc.stop(now + 0.36);
   } else if (soundType === 'chime') {
-    // ピンポーン（クイズ正解風）
-    const notes = [880, 1174.66];
-    notes.forEach((hz, idx) => {
+    [880, 1174.66].forEach((hz, idx) => {
       const t = now + idx * 0.13;
       const dur = idx === 0 ? 0.14 : 0.45;
       const osc = audioCtx.createOscillator();
@@ -742,7 +800,7 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     const osc = audioCtx.createOscillator();
     const env = audioCtx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(CONFIG.BASE_FREQ * dirScale, now);
+    osc.frequency.setValueAtTime(440 * dirScale, now);
     env.gain.setValueAtTime(0.85, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
     osc.connect(env); env.connect(masterGain);
@@ -751,7 +809,7 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     const osc = audioCtx.createOscillator();
     const env = audioCtx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(CONFIG.BASE_FREQ * 2.2 * dirScale, now);
+    osc.frequency.setValueAtTime(980 * dirScale, now);
     env.gain.setValueAtTime(0.65, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
     osc.connect(env); env.connect(masterGain);
@@ -760,8 +818,7 @@ function playEventSound(soundType, pitchDir = 'neutral') {
     const src = audioCtx.createBufferSource();
     src.buffer = getNoiseBuffer();
     const hp = audioCtx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(4200, now);
+    hp.type = 'highpass'; hp.frequency.setValueAtTime(4200, now);
     const env = audioCtx.createGain();
     env.gain.setValueAtTime(0.55, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
@@ -788,43 +845,43 @@ function triggerEvent(eventKey, pitchDir) {
   playEventSound(cfg.type, pitchDir);
 
   if (eventKey === 'jump' && CONFIG.RANDOM_CHORD_ON_JUMP) {
-    const candidates = CHORD_KEYS.filter(k => k !== currentChord);
-    currentChord = candidates[Math.floor(Math.random() * candidates.length)];
-    chordSelect.value = currentChord;
-    CONFIG.DEFAULT_CHORD = currentChord;
-    chordStat.textContent = currentChord;
-    saveConfig();
+    if (notesPlayedSinceChordChange >= CONFIG.MIN_NOTES_BEFORE_RANDOM_CHORD) {
+      const candidates = CHORD_NAMES.filter(k => k !== currentChord);
+      currentChord = candidates[Math.floor(Math.random() * candidates.length)];
+      chordSelect.value = currentChord;
+      CONFIG.DEFAULT_CHORD = currentChord;
+      notesPlayedSinceChordChange = 0;
+      saveConfig();
+      updateStatsUI();
+    }
   }
 }
 
 // ---------------------------------------------------------------------
-// ループ音色（東西南北＋速度連動）
+// アルペジオ生成＆再生
 // ---------------------------------------------------------------------
-function getRootFreq() {
-  const normEast = Math.max(-1, Math.min(1, eastOffset / CONFIG.EAST_WEST_MAX_UNITS));
-  return CONFIG.BASE_FREQ * Math.pow(2, (normEast * CONFIG.EAST_SEMITONES_RANGE) / 12);
+function getArpPool() {
+  const base = GUITAR_CHORDS[currentChord] || GUITAR_CHORDS.C;
+  // 2オクターブ分を展開して「次の高い音」へ進みやすくする
+  const pool = [...base, ...base.map(n => n + 12)];
+  if (CONFIG.ARP_PATTERN === 'down') return [...pool].reverse();
+  if (CONFIG.ARP_PATTERN === 'updown') return [...pool, ...pool.slice(1, -1).reverse()];
+  return pool;
 }
 
-function getNorthLengthFactor() {
-  return Math.max(-1, Math.min(1, northOffset / CONFIG.NORTH_SOUTH_MAX_UNITS));
-}
-
-function triggerLoopVoice(type, rootFreq, durationSec, isChord) {
+function triggerArpVoice(type, midiNote, durationSec, northFactor) {
   if (!audioCtx || audioCtx.state !== 'running') return;
   const now = audioCtx.currentTime;
-  const intervals = isChord ? CHORDS[currentChord] : [0];
+  const freq = midiToFreq(midiNote);
 
   if (type === 'footstep') {
-    const factor = getNorthLengthFactor();
-    const count = factor > 0.35 ? 3 : (factor > -0.2 ? 2 : 1);
+    const count = northFactor > 0.35 ? 3 : (northFactor > -0.2 ? 2 : 1);
     for (let i = 0; i < count; i++) {
       const t = now + i * 0.11;
       const src = audioCtx.createBufferSource();
       src.buffer = getNoiseBuffer();
       const bp = audioCtx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(Math.max(180, rootFreq * (1 + i * 0.15)), t);
-      bp.Q.value = 2.0;
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(Math.max(180, freq * (1 + i * 0.12)), t); bp.Q.value = 2.0;
       const env = audioCtx.createGain();
       env.gain.setValueAtTime(0.85, t);
       env.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
@@ -834,39 +891,33 @@ function triggerLoopVoice(type, rootFreq, durationSec, isChord) {
     return;
   }
 
-  intervals.forEach((semi, idx) => {
-    const freq = rootFreq * Math.pow(2, semi / 12);
-    const osc = audioCtx.createOscillator();
-    const env = audioCtx.createGain();
-    const gainScale = 1 / Math.sqrt(intervals.length);
-
-    if (type === 'sine') {
-      osc.type = 'sine';
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.75 * gainScale, now + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    } else if (type === 'retro') {
-      osc.type = 'square';
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.32 * gainScale, now + 0.01);
-      env.gain.setValueAtTime(0.32 * gainScale, now + durationSec * 0.65);
-      env.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    } else if (type === 'marimba') {
-      osc.type = 'triangle';
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.85 * gainScale, now + 0.006);
-      env.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.35, durationSec * 1.1));
-    } else if (type === 'bell') {
-      osc.type = 'sine';
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.65 * gainScale, now + 0.008);
-      env.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.2, durationSec * 1.4));
-    }
-    osc.frequency.setValueAtTime(freq, now);
-    osc.connect(env); env.connect(masterGain);
-    osc.start(now + idx * 0.012);
-    osc.stop(now + durationSec + 0.08);
-  });
+  const osc = audioCtx.createOscillator();
+  const env = audioCtx.createGain();
+  if (type === 'sine') {
+    osc.type = 'sine';
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.75, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+  } else if (type === 'retro') {
+    osc.type = 'square';
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.32, now + 0.008);
+    env.gain.setValueAtTime(0.32, now + durationSec * 0.65);
+    env.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+  } else if (type === 'marimba') {
+    osc.type = 'triangle';
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.85, now + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.35, durationSec * 1.1));
+  } else if (type === 'bell') {
+    osc.type = 'sine';
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.2, durationSec * 1.4));
+  }
+  osc.frequency.setValueAtTime(freq, now);
+  osc.connect(env); env.connect(masterGain);
+  osc.start(now); osc.stop(now + durationSec + 0.06);
 }
 
 function scheduleStep() {
@@ -877,24 +928,35 @@ function scheduleStep() {
   const voices = CONFIG.LOOP_SOUNDS;
 
   let nextDelay = currentInterval;
+
   if (active && voices.length > 0) {
+    const pool = getArpPool();
+    // 東西オフセットをアルペジオの「次の高い音」方向へのステップ加算に利用
+    const eastNorm = Math.max(-1, Math.min(1, eastOffset / CONFIG.EAST_WEST_MAX_UNITS));
+    const eastStepBoost = Math.round(eastNorm * 2);
+    const idx = ((arpCursor + eastStepBoost) % pool.length + pool.length) % pool.length;
+    const midiNote = pool[idx];
+    arpCursor = (arpCursor + 1) % pool.length;
+
+    notesPlayedSinceChordChange++;
+    noteStat.textContent = midiToName(midiNote);
+
+    const northFactor = Math.max(-1, Math.min(1, northOffset / CONFIG.NORTH_SOUTH_MAX_UNITS));
+    const durationSec = CONFIG.MIN_NOTE_DUR_SEC + ((northFactor + 1) / 2) * (CONFIG.MAX_NOTE_DUR_SEC - CONFIG.MIN_NOTE_DUR_SEC);
+
     const voice = voices[voiceIndex % voices.length];
     voiceIndex++;
-    const factor = getNorthLengthFactor();
-    const durationSec = CONFIG.MIN_NOTE_DUR_SEC + ((factor + 1) / 2) * (CONFIG.MAX_NOTE_DUR_SEC - CONFIG.MIN_NOTE_DUR_SEC);
-    triggerLoopVoice(voice, getRootFreq(), durationSec, currentChord !== 'single');
+    triggerArpVoice(voice, midiNote, durationSec, northFactor);
+
     if (voice === 'footstep') {
-      const southFactor = Math.max(0, -factor);
+      const southFactor = Math.max(0, -northFactor);
       nextDelay = currentInterval * (1 + southFactor * (CONFIG.SOUTH_FOOTSTEP_REST_MULT - 1));
     }
-    speedStat.textContent = `${Math.round(nextDelay)} ms`;
   } else {
-    speedStat.textContent = '停止';
+    noteStat.textContent = '-';
   }
 
-  eastStat.textContent = eastOffset.toFixed(1);
-  northStat.textContent = northOffset.toFixed(1);
-  chordStat.textContent = currentChord;
+  updateStatsUI();
   noteTimer = setTimeout(scheduleStep, Math.max(60, nextDelay));
 }
 
@@ -902,7 +964,26 @@ function scheduleStep() {
 // センサー処理
 // ---------------------------------------------------------------------
 function handleOrientation(event) {
-  if (typeof event.alpha === 'number') currentAlphaDeg = event.alpha;
+  sensorSnapshot.alpha = event.alpha;
+  sensorSnapshot.beta = event.beta;
+  sensorSnapshot.gamma = event.gamma;
+  sensorSnapshot.compassHeading = typeof event.webkitCompassHeading === 'number' ? event.webkitCompassHeading : null;
+
+  if (typeof event.alpha === 'number') {
+    currentAlphaDeg = event.alpha;
+    // ジャイロ rotationRate.alpha が取れない端末向けのフォールバック
+    if (sensorSnapshot.rotAlpha === null && lastAlphaForFallback !== null) {
+      let delta = event.alpha - lastAlphaForFallback;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      const now = performance.now();
+      if (now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
+        if (delta > 28) { lastTurnTime = now; triggerEvent('turnRight', 'down'); }
+        else if (delta < -28) { lastTurnTime = now; triggerEvent('turnLeft', 'up'); }
+      }
+    }
+    lastAlphaForFallback = event.alpha;
+  }
 }
 
 function handleMotion(event) {
@@ -911,9 +992,12 @@ function handleMotion(event) {
   lastMotionEventTime = now;
 
   const rot = event.rotationRate;
-  if (rot && typeof rot.alpha === 'number') {
-    turnStat.textContent = `${Math.round(rot.alpha)}°/s`;
-    if (now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
+  if (rot) {
+    sensorSnapshot.rotAlpha = rot.alpha;
+    sensorSnapshot.rotBeta = rot.beta;
+    sensorSnapshot.rotGamma = rot.gamma;
+
+    if (typeof rot.alpha === 'number' && now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
       if (rot.alpha > CONFIG.TURN_RATE_THRESHOLD) {
         lastTurnTime = now;
         triggerEvent('turnRight', 'down');
@@ -925,40 +1009,35 @@ function handleMotion(event) {
   }
 
   const acc = event.acceleration;
+  const accG = event.accelerationIncludingGravity;
+  if (accG) {
+    sensorSnapshot.accGX = accG.x; sensorSnapshot.accGY = accG.y; sensorSnapshot.accGZ = accG.z;
+  }
   if (!acc) return;
-  const ax = acc.x || 0;
-  const ay = acc.y || 0;
-  const az = acc.z || 0;
+  sensorSnapshot.accX = acc.x; sensorSnapshot.accY = acc.y; sensorSnapshot.accZ = acc.z;
+
+  const ax = acc.x || 0, ay = acc.y || 0, az = acc.z || 0;
   const mag = Math.sqrt(ax * ax + ay * ay + az * az);
 
-  // ジャンプ検知
   if (mag > CONFIG.JUMP_ACCEL_THRESHOLD && (now - lastJumpTime) > CONFIG.JUMP_COOLDOWN_MS) {
     lastJumpTime = now;
     triggerEvent('jump', 'up');
   }
 
-  // 上昇・下降の「止まったタイミング」検知
   if (az > CONFIG.VERT_MOVE_THRESHOLD) {
-    vertPhase = 'rising';
-    vertStat.textContent = '上昇中';
+    vertPhase = 'rising'; vertStat.textContent = '上昇中';
   } else if (az < -CONFIG.VERT_MOVE_THRESHOLD) {
-    vertPhase = 'falling';
-    vertStat.textContent = '下降中';
+    vertPhase = 'falling'; vertStat.textContent = '下降中';
   } else if (Math.abs(az) < CONFIG.VERT_STOP_THRESHOLD && (now - lastVertEventTime) > CONFIG.VERT_COOLDOWN_MS) {
     if (vertPhase === 'rising') {
-      vertPhase = 'idle';
-      lastVertEventTime = now;
-      vertStat.textContent = '上昇停止';
+      vertPhase = 'idle'; lastVertEventTime = now; vertStat.textContent = '上昇停止';
       triggerEvent('riseStop', 'up');
     } else if (vertPhase === 'falling') {
-      vertPhase = 'idle';
-      lastVertEventTime = now;
-      vertStat.textContent = '下降停止';
+      vertPhase = 'idle'; lastVertEventTime = now; vertStat.textContent = '下降停止';
       triggerEvent('fallStop', 'down');
     }
   }
 
-  // 方位射影（東西南北）
   const rad = (currentAlphaDeg * Math.PI) / 180;
   const eastAcc = ax * Math.cos(rad) - ay * Math.sin(rad);
   const northAcc = ax * Math.sin(rad) + ay * Math.cos(rad);
@@ -977,6 +1056,9 @@ function handleMotion(event) {
   }
 }
 
+// ---------------------------------------------------------------------
+// 開始・停止・GPS・テストパッド
+// ---------------------------------------------------------------------
 async function startApp() {
   initAudio();
   startKeepAlive();
@@ -1003,13 +1085,40 @@ function stopApp() {
   stopKeepAlive();
   toggleBtn.textContent = 'START / センサー開始';
   toggleBtn.classList.remove('active');
-  speedStat.textContent = '停止';
+  noteStat.textContent = '-';
 }
 
+gpsToggleBtn.addEventListener('click', () => {
+  if (!('geolocation' in navigator)) return;
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+    gpsToggleBtn.textContent = 'GPS表示: OFF（タップで取得）';
+    return;
+  }
+  gpsWatchId = navigator.geolocation.watchPosition(
+    pos => {
+      sensorSnapshot.gpsLat = pos.coords.latitude;
+      sensorSnapshot.gpsLon = pos.coords.longitude;
+      sensorSnapshot.gpsSpeed = pos.coords.speed;
+      sensorSnapshot.gpsHeading = pos.coords.heading;
+      sensorSnapshot.gpsAccuracy = pos.coords.accuracy;
+    },
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 1000 }
+  );
+  gpsToggleBtn.textContent = 'GPS表示: ON（停止）';
+});
+
+copySensorBtn.addEventListener('click', () => {
+  navigator.clipboard?.writeText(sensorDump.textContent).catch(() => {});
+});
+
 toggleBtn.addEventListener('click', () => (isRunning ? stopApp() : startApp()));
-resetOffsetBtn.addEventListener('click', () => { eastOffset = 0; northOffset = 0; });
+resetOffsetBtn.addEventListener('click', () => { eastOffset = 0; northOffset = 0; updateStatsUI(); });
 resetDefaultsBtn.addEventListener('click', () => {
   CONFIG = cloneDefaults();
+  notesPlayedSinceChordChange = 0;
   saveConfig();
   syncUIFromConfig();
 });
@@ -1022,6 +1131,7 @@ const pulseMove = (dEast, dNorth, speedBoost) => {
   const normSpeed = Math.min(1, speedMag / 6.0);
   currentInterval = CONFIG.MAX_INTERVAL_MS - normSpeed * (CONFIG.MAX_INTERVAL_MS - CONFIG.MIN_INTERVAL_MS);
   lastMotionTime = performance.now();
+  updateStatsUI();
 };
 
 document.getElementById('testTurnR').addEventListener('click', () => { if (!isRunning) startApp(); triggerEvent('turnRight', 'down'); });
@@ -1030,11 +1140,12 @@ document.getElementById('testJump').addEventListener('click', () => { if (!isRun
 document.getElementById('testRiseStop').addEventListener('click', () => { if (!isRunning) startApp(); vertStat.textContent = '上昇停止'; triggerEvent('riseStop', 'up'); });
 document.getElementById('testFallStop').addEventListener('click', () => { if (!isRunning) startApp(); vertStat.textContent = '下降停止'; triggerEvent('fallStop', 'down'); });
 document.getElementById('testStop').addEventListener('click', () => { lastMotionTime = 0; speedMag = 0; });
-document.getElementById('testEast').addEventListener('click', () => pulseMove(2.5, 0, 1.0));
-document.getElementById('testWest').addEventListener('click', () => pulseMove(-2.5, 0, 1.0));
+document.getElementById('testEast').addEventListener('click', () => pulseMove(3.0, 0, 1.0));
+document.getElementById('testWest').addEventListener('click', () => pulseMove(-3.0, 0, 1.0));
 document.getElementById('testNorth').addEventListener('click', () => pulseMove(0, 3.0, 1.0));
 
 syncUIFromConfig();
+renderSensorDump();
 </script>
 </body>
 </html>
