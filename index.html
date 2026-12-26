@@ -1,17 +1,15 @@
-<!-- Copyright (c) 2026 LarkyNote. All rights reserved. -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Motion &amp; Compass Synth v2</title>
+  <title>Motion &amp; Compass Synth v3</title>
   <style>
     :root {
       --bg: #121218;
       --card: #1d1d27;
       --card-2: #15151d;
       --accent: #4f8cff;
-      --accent-2: #38d9a9;
       --danger: #e04f5f;
       --text: #f2f2f7;
       --sub: #9595ab;
@@ -30,7 +28,7 @@
     }
     .container {
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -53,8 +51,7 @@
       font-weight: bold;
       color: var(--sub);
       margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
     }
     .btn-main {
       width: 100%;
@@ -68,11 +65,16 @@
       cursor: pointer;
     }
     .btn-main.active { background: var(--danger); }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
     .btn-sub {
       width: 100%;
       padding: 9px;
-      margin-top: 8px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: transparent;
@@ -87,16 +89,29 @@
       margin-bottom: 10px;
     }
     .row:last-child { margin-bottom: 0; }
+    .event-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+    .event-row:last-child { margin-bottom: 0; }
     select, input[type="number"] {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 8px;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
     input[type="number"] {
-      width: 78px;
+      width: 76px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
@@ -106,7 +121,7 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
     .param-group:last-child { margin-bottom: 0; }
     .sound-list {
@@ -128,8 +143,8 @@
     .switch {
       position: relative;
       display: inline-block;
-      width: 48px;
-      height: 26px;
+      width: 46px;
+      height: 24px;
       flex-shrink: 0;
     }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -139,12 +154,12 @@
       inset: 0;
       background: #3a3a4d;
       transition: .25s;
-      border-radius: 26px;
+      border-radius: 24px;
     }
     .slider:before {
-      content: "";
       position: absolute;
-      height: 20px; width: 20px;
+      content: "";
+      height: 18px; width: 18px;
       left: 3px; bottom: 3px;
       background: #fff;
       transition: .25s;
@@ -168,7 +183,7 @@
     }
     .stat-val {
       display: block;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: bold;
       color: var(--text);
       margin-top: 2px;
@@ -185,7 +200,7 @@
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
     .pad-btn:active { background: var(--accent); color: #fff; }
@@ -199,21 +214,29 @@
 <body>
 
 <div class="container">
-  <h1>Motion &amp; Compass Synth v2</h1>
+  <h1>Motion &amp; Compass Synth v3</h1>
 
   <div class="card">
     <button id="toggleBtn" class="btn-main">START / センサー開始</button>
-    <button id="resetOffsetBtn" class="btn-sub">東西南北の積分オフセットをリセット</button>
+    <div class="btn-row">
+      <button id="resetOffsetBtn" class="btn-sub">東西南北オフセットリセット</button>
+      <button id="resetDefaultsBtn" class="btn-sub">初期状態リセット</button>
+    </div>
   </div>
 
   <div class="card">
-    <div class="card-title">音色の ON / OFF（複数選択可）</div>
+    <div class="card-title">動作イベント SE 設定（個別ON/OFF・音色）</div>
+    <div id="eventSettingsContainer"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ループ音色の ON / OFF（複数選択可）</div>
     <div class="sound-list">
-      <label class="sound-item"><input type="checkbox" class="sound-toggle" value="sine" checked> サイン波</label>
-      <label class="sound-item"><input type="checkbox" class="sound-toggle" value="footstep" checked> RPGの足音</label>
-      <label class="sound-item"><input type="checkbox" class="sound-toggle" value="retro"> レトロ (8-bit)</label>
-      <label class="sound-item"><input type="checkbox" class="sound-toggle" value="marimba"> 木琴・マリンバ</label>
-      <label class="sound-item"><input type="checkbox" class="sound-toggle" value="bell"> ベル・チャイム</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="sine" checked> サイン波</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="footstep" checked> RPGの足音</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="retro"> レトロ (8-bit)</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="marimba"> 木琴・マリンバ</label>
+      <label class="sound-item"><input type="checkbox" class="loop-toggle" value="bell"> ベル・チャイム</label>
     </div>
   </div>
 
@@ -249,7 +272,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">パラメータ設定（スライダー / 数値入力）</div>
+    <div class="card-title">パラメータ設定（スライダー / 数値入力・自動保存）</div>
 
     <div class="param-group">
       <label for="volumeRange">音量</label>
@@ -271,8 +294,8 @@
 
     <div class="param-group">
       <label for="jumpThreshRange">ジャンプ検知閾値</label>
-      <input type="range" id="jumpThreshRange" min="2" max="20" step="0.5">
-      <input type="number" id="jumpThreshNum" min="2" max="20" step="0.5">
+      <input type="range" id="jumpThreshRange" min="3" max="25" step="0.5">
+      <input type="number" id="jumpThreshNum" min="3" max="25" step="0.5">
     </div>
 
     <div class="param-group">
@@ -288,30 +311,30 @@
       <div class="stat-box">東西 (音程)<span id="eastStat" class="stat-val">0.0</span></div>
       <div class="stat-box">南北 (長さ)<span id="northStat" class="stat-val">0.0</span></div>
       <div class="stat-box">速度 / 間隔<span id="speedStat" class="stat-val">停止</span></div>
-      <div class="stat-box">現在のコード<span id="chordStat" class="stat-val">Major</span></div>
+      <div class="stat-box">上下状態<span id="vertStat" class="stat-val">静止</span></div>
       <div class="stat-box">旋回角速度<span id="turnStat" class="stat-val">0°/s</span></div>
-      <div class="stat-box">音色ローテ<span id="voiceStat" class="stat-val">-</span></div>
+      <div class="stat-box">現在のコード<span id="chordStat" class="stat-val">major</span></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">テスト操作パッド（センサー非対応/確認用）</div>
+    <div class="card-title">テスト操作パッド</div>
     <div class="pad-grid">
-      <button class="pad-btn" id="testNorth">北 (長く)</button>
-      <button class="pad-btn" id="testJump">ジャンプ (SE+和音)</button>
-      <button class="pad-btn" id="testSouth">南 (短く/休符)</button>
-      <button class="pad-btn" id="testWest">西 (低音)</button>
-      <button class="pad-btn" id="testStop">停止</button>
+      <button class="pad-btn" id="testTurnR">右旋回 (下降)</button>
+      <button class="pad-btn" id="testTurnL">左旋回 (上昇)</button>
+      <button class="pad-btn" id="testJump">ジャンプ</button>
+      <button class="pad-btn" id="testRiseStop">上昇→停止</button>
+      <button class="pad-btn" id="testFallStop">下降→停止</button>
+      <button class="pad-btn" id="testStop">ループ停止</button>
       <button class="pad-btn" id="testEast">東 (高音)</button>
-      <button class="pad-btn" id="testTurnL">左旋回 (風SE)</button>
-      <button class="pad-btn" id="testSpeed">高速移動</button>
-      <button class="pad-btn" id="testTurnR">右旋回 (ガチャSE)</button>
+      <button class="pad-btn" id="testWest">西 (低音)</button>
+      <button class="pad-btn" id="testNorth">北 (長く)</button>
     </div>
   </div>
 
   <div class="note">
-    ・東西南北は加速度をコンパス方位（alpha）で射影して算出しています。<br>
-    ・バックグラウンド維持のため無音ループ再生と Wake Lock を使用します。
+    ・設定は Cookie を使わず <code>localStorage</code> に自動保存されます。<br>
+    ・上昇/下降は、上下方向へ動いたあとに加速度が止まった/反転したタイミングで発火します。
   </div>
 </div>
 
@@ -319,38 +342,64 @@
 // =====================================================================
 // コード冒頭 CONFIG（初期値・パラメータはここから変更可能）
 // =====================================================================
-const CONFIG = {
+const STORAGE_KEY = 'motion_compass_synth_v3_settings';
+
+const DEFAULT_CONFIG = {
   VOLUME: 0.45,
   BASE_FREQ: 440,
-  EAST_WEST_MAX_UNITS: 12,     // 東西の積分値上限
-  NORTH_SOUTH_MAX_UNITS: 12,   // 南北の積分値上限
-  EAST_SEMITONES_RANGE: 18,    // 東西で変化する半音幅
+  EAST_WEST_MAX_UNITS: 12,
+  NORTH_SOUTH_MAX_UNITS: 12,
+  EAST_SEMITONES_RANGE: 18,
   DEFAULT_CHORD: 'major',
   RANDOM_CHORD_ON_JUMP: false,
   SUSTAIN_ON_STOP: false,
 
-  // 速度 -> テンポ (ms)
-  MIN_INTERVAL_MS: 95,         // 高速移動時
-  MAX_INTERVAL_MS: 750,        // 低速移動時
+  MIN_INTERVAL_MS: 95,
+  MAX_INTERVAL_MS: 750,
   DEFAULT_INTERVAL_MS: 360,
 
-  // 南北 -> 音長 (秒)
-  MIN_NOTE_DUR_SEC: 0.06,      // 南側（ぷぷぷぷ）
-  MAX_NOTE_DUR_SEC: 0.85,      // 北側（ぷーーーぷーーー）
+  MIN_NOTE_DUR_SEC: 0.06,
+  MAX_NOTE_DUR_SEC: 0.85,
   SOUTH_FOOTSTEP_REST_MULT: 2.2,
 
-  // ジャンプ & 旋回検知
-  JUMP_ACCEL_THRESHOLD: 7.5,   // ジャンプ検知の加速度閾値
+  JUMP_ACCEL_THRESHOLD: 9.0,
   JUMP_COOLDOWN_MS: 550,
-  TURN_RATE_THRESHOLD: 95,     // 度/秒（右旋回=ガチャ、左旋回=風）
-  TURN_COOLDOWN_MS: 900,
+  TURN_RATE_THRESHOLD: 95,
+  TURN_COOLDOWN_MS: 850,
 
-  // 減衰・停止判定
+  // 上昇/下降の停止検知パラメータ
+  VERT_MOVE_THRESHOLD: 2.2,
+  VERT_STOP_THRESHOLD: 0.8,
+  VERT_COOLDOWN_MS: 450,
+
   MOVE_THRESHOLD: 0.35,
   STOP_TIMEOUT_MS: 650,
   VELOCITY_DECAY: 0.94,
   OFFSET_DECAY: 0.992,
+
+  LOOP_SOUNDS: ['sine', 'footstep'],
+
+  EVENTS: {
+    turnRight: { label: '右旋回 (下降)', enabled: true,  type: 'wind' },
+    turnLeft:  { label: '左旋回 (上昇)', enabled: true,  type: 'wind' },
+    riseStop:  { label: '上昇→停止',     enabled: true,  type: 'chime' },
+    fallStop:  { label: '下降→停止',     enabled: true,  type: 'thud' },
+    jump:      { label: 'ジャンプ',        enabled: true,  type: 'reel' },
+  },
 };
+
+const EVENT_SOUND_OPTIONS = [
+  { value: 'wind',         label: '風 (スイープ)' },
+  { value: 'click',        label: 'カチカチ音' },
+  { value: 'reel',         label: '釣りリール' },
+  { value: 'jump',         label: 'ジャンプ上昇' },
+  { value: 'thud',         label: 'ドシン' },
+  { value: 'chime',        label: 'ピンポーン (正解)' },
+  { value: 'marimba',      label: '木琴' },
+  { value: 'glockenspiel', label: '鉄琴' },
+  { value: 'cymbal',       label: 'シンバル' },
+  { value: 'explosion',    label: '爆発音' },
+];
 
 const CHORDS = {
   single: [0],
@@ -364,6 +413,38 @@ const CHORDS = {
 };
 const CHORD_KEYS = Object.keys(CHORDS);
 // =====================================================================
+
+function cloneDefaults() {
+  return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+}
+
+function loadConfig() {
+  const base = cloneDefaults();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const saved = JSON.parse(raw);
+    return {
+      ...base,
+      ...saved,
+      LOOP_SOUNDS: Array.isArray(saved.LOOP_SOUNDS) ? saved.LOOP_SOUNDS : base.LOOP_SOUNDS,
+      EVENTS: {
+        ...base.EVENTS,
+        ...(saved.EVENTS || {}),
+      },
+    };
+  } catch (e) {
+    return base;
+  }
+}
+
+function saveConfig() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(CONFIG));
+  } catch (e) {}
+}
+
+let CONFIG = loadConfig();
 
 let audioCtx = null;
 let masterGain = null;
@@ -383,12 +464,18 @@ let currentChord = CONFIG.DEFAULT_CHORD;
 let lastMotionTime = 0;
 let lastJumpTime = 0;
 let lastTurnTime = 0;
+let lastVertEventTime = 0;
 let lastMotionEventTime = 0;
 let voiceIndex = 0;
+
+// 上昇・下降のピーク追跡
+let vertPhase = 'idle'; // 'idle' | 'rising' | 'falling'
 
 // UI参照
 const toggleBtn = document.getElementById('toggleBtn');
 const resetOffsetBtn = document.getElementById('resetOffsetBtn');
+const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+const eventSettingsContainer = document.getElementById('eventSettingsContainer');
 const chordSelect = document.getElementById('chordSelect');
 const randomChordToggle = document.getElementById('randomChordToggle');
 const sustainToggle = document.getElementById('sustainToggle');
@@ -396,14 +483,52 @@ const sustainToggle = document.getElementById('sustainToggle');
 const eastStat = document.getElementById('eastStat');
 const northStat = document.getElementById('northStat');
 const speedStat = document.getElementById('speedStat');
-const chordStat = document.getElementById('chordStat');
+const vertStat = document.getElementById('vertStat');
 const turnStat = document.getElementById('turnStat');
-const voiceStat = document.getElementById('voiceStat');
+const chordStat = document.getElementById('chordStat');
 
-// 初期値反映
-chordSelect.value = CONFIG.DEFAULT_CHORD;
-randomChordToggle.checked = CONFIG.RANDOM_CHORD_ON_JUMP;
-sustainToggle.checked = CONFIG.SUSTAIN_ON_STOP;
+function renderEventSettings() {
+  eventSettingsContainer.innerHTML = '';
+  Object.entries(CONFIG.EVENTS).forEach(([key, cfg]) => {
+    const row = document.createElement('div');
+    row.className = 'event-row';
+
+    const label = document.createElement('span');
+    label.textContent = cfg.label;
+
+    const select = document.createElement('select');
+    EVENT_SOUND_OPTIONS.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      if (opt.value === cfg.type) o.selected = true;
+      select.appendChild(o);
+    });
+    select.addEventListener('change', () => {
+      CONFIG.EVENTS[key].type = select.value;
+      saveConfig();
+    });
+
+    const swLabel = document.createElement('label');
+    swLabel.className = 'switch';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!cfg.enabled;
+    cb.addEventListener('change', () => {
+      CONFIG.EVENTS[key].enabled = cb.checked;
+      saveConfig();
+    });
+    const slider = document.createElement('span');
+    slider.className = 'slider';
+    swLabel.appendChild(cb);
+    swLabel.appendChild(slider);
+
+    row.appendChild(label);
+    row.appendChild(select);
+    row.appendChild(swLabel);
+    eventSettingsContainer.appendChild(row);
+  });
+}
 
 function bindPair(rangeId, numId, onChange, initialVal) {
   const r = document.getElementById(rangeId);
@@ -414,20 +539,72 @@ function bindPair(rangeId, numId, onChange, initialVal) {
     if (Number.isNaN(num)) return;
     r.value = n.value = num;
     onChange(num);
+    saveConfig();
   };
   r.addEventListener('input', () => sync(r.value));
   n.addEventListener('change', () => sync(n.value));
 }
 
-bindPair('volumeRange', 'volumeNum', (v) => {
+function syncUIFromConfig() {
+  renderEventSettings();
+
+  document.querySelectorAll('.loop-toggle').forEach(cb => {
+    cb.checked = CONFIG.LOOP_SOUNDS.includes(cb.value);
+  });
+
+  currentChord = CONFIG.DEFAULT_CHORD;
+  chordSelect.value = CONFIG.DEFAULT_CHORD;
+  randomChordToggle.checked = !!CONFIG.RANDOM_CHORD_ON_JUMP;
+  sustainToggle.checked = !!CONFIG.SUSTAIN_ON_STOP;
+
+  const pairs = [
+    ['volumeRange', 'volumeNum', CONFIG.VOLUME],
+    ['baseFreqRange', 'baseFreqNum', CONFIG.BASE_FREQ],
+    ['eastRange', 'eastNum', CONFIG.EAST_SEMITONES_RANGE],
+    ['jumpThreshRange', 'jumpThreshNum', CONFIG.JUMP_ACCEL_THRESHOLD],
+    ['restMultRange', 'restMultNum', CONFIG.SOUTH_FOOTSTEP_REST_MULT],
+  ];
+  pairs.forEach(([rId, nId, val]) => {
+    document.getElementById(rId).value = val;
+    document.getElementById(nId).value = val;
+  });
+
+  if (masterGain) masterGain.gain.value = CONFIG.VOLUME;
+  chordStat.textContent = currentChord;
+}
+
+bindPair('volumeRange', 'volumeNum', v => {
   CONFIG.VOLUME = v;
   if (masterGain) masterGain.gain.value = v;
 }, CONFIG.VOLUME);
+bindPair('baseFreqRange', 'baseFreqNum', v => { CONFIG.BASE_FREQ = v; }, CONFIG.BASE_FREQ);
+bindPair('eastRange', 'eastNum', v => { CONFIG.EAST_SEMITONES_RANGE = v; }, CONFIG.EAST_SEMITONES_RANGE);
+bindPair('jumpThreshRange', 'jumpThreshNum', v => { CONFIG.JUMP_ACCEL_THRESHOLD = v; }, CONFIG.JUMP_ACCEL_THRESHOLD);
+bindPair('restMultRange', 'restMultNum', v => { CONFIG.SOUTH_FOOTSTEP_REST_MULT = v; }, CONFIG.SOUTH_FOOTSTEP_REST_MULT);
 
-bindPair('baseFreqRange', 'baseFreqNum', (v) => { CONFIG.BASE_FREQ = v; }, CONFIG.BASE_FREQ);
-bindPair('eastRange', 'eastNum', (v) => { CONFIG.EAST_SEMITONES_RANGE = v; }, CONFIG.EAST_SEMITONES_RANGE);
-bindPair('jumpThreshRange', 'jumpThreshNum', (v) => { CONFIG.JUMP_ACCEL_THRESHOLD = v; }, CONFIG.JUMP_ACCEL_THRESHOLD);
-bindPair('restMultRange', 'restMultNum', (v) => { CONFIG.SOUTH_FOOTSTEP_REST_MULT = v; }, CONFIG.SOUTH_FOOTSTEP_REST_MULT);
+document.querySelectorAll('.loop-toggle').forEach(cb => {
+  cb.addEventListener('change', () => {
+    CONFIG.LOOP_SOUNDS = Array.from(document.querySelectorAll('.loop-toggle'))
+      .filter(el => el.checked)
+      .map(el => el.value);
+    saveConfig();
+  });
+});
+
+chordSelect.addEventListener('change', () => {
+  currentChord = chordSelect.value;
+  CONFIG.DEFAULT_CHORD = chordSelect.value;
+  chordStat.textContent = currentChord;
+  saveConfig();
+});
+randomChordToggle.addEventListener('change', () => {
+  CONFIG.RANDOM_CHORD_ON_JUMP = randomChordToggle.checked;
+  saveConfig();
+});
+sustainToggle.addEventListener('change', () => {
+  CONFIG.SUSTAIN_ON_STOP = sustainToggle.checked;
+  saveConfig();
+});
 
 // ---------------------------------------------------------------------
 // Audio & バックグラウンド維持
@@ -445,7 +622,7 @@ function initAudio() {
 
 function getNoiseBuffer() {
   if (!noiseBuffer && audioCtx) {
-    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.2, audioCtx.sampleRate);
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.5, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     noiseBuffer = buf;
@@ -472,107 +649,173 @@ function stopKeepAlive() {
 }
 
 // ---------------------------------------------------------------------
-// 効果音：ジャンプ / 右旋回(ガチャ) / 左旋回(風)
+// 統一イベントSEエンジン（pitchDir: 'down' | 'up' | 'neutral'）
 // ---------------------------------------------------------------------
-function playJumpSound() {
+function playEventSound(soundType, pitchDir = 'neutral') {
   initAudio();
   const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const env = audioCtx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(240, now);
-  osc.frequency.exponentialRampToValueAtTime(760, now + 0.16);
-  env.gain.setValueAtTime(0.001, now);
-  env.gain.linearRampToValueAtTime(0.65, now + 0.02);
-  env.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-  osc.connect(env);
-  env.connect(masterGain);
-  osc.start(now);
-  osc.stop(now + 0.24);
+  const dirScale = pitchDir === 'down' ? 0.55 : (pitchDir === 'up' ? 1.85 : 1.0);
 
-  if (randomChordToggle.checked) {
-    const candidates = CHORD_KEYS.filter(k => k !== currentChord);
-    currentChord = candidates[Math.floor(Math.random() * candidates.length)];
-    chordSelect.value = currentChord;
-    chordStat.textContent = currentChord;
-  }
-}
-
-function playGachaSound() {
-  // 右旋回：ガチャガチャを回す音
-  initAudio();
-  const now = audioCtx.currentTime;
-  const clicks = 7;
-  for (let i = 0; i < clicks; i++) {
-    const t = now + i * 0.055;
+  if (soundType === 'wind') {
+    const src = audioCtx.createBufferSource();
+    src.buffer = getNoiseBuffer();
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 2.4;
+    const startHz = pitchDir === 'down' ? 1700 : 240;
+    const endHz = pitchDir === 'down' ? 240 : 1850;
+    bp.frequency.setValueAtTime(startHz, now);
+    bp.frequency.exponentialRampToValueAtTime(endHz, now + 0.55);
+    const env = audioCtx.createGain();
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.14);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    src.connect(bp); bp.connect(env); env.connect(masterGain);
+    src.start(now); src.stop(now + 0.7);
+  } else if (soundType === 'click') {
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.055;
+      const src = audioCtx.createBufferSource();
+      src.buffer = getNoiseBuffer();
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(1400 * dirScale, t);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.55, t);
+      env.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+      src.connect(hp); hp.connect(env); env.connect(masterGain);
+      src.start(t); src.stop(t + 0.035);
+    }
+  } else if (soundType === 'reel') {
+    // 釣りリール風の連続ラチェット
+    const steps = 8;
+    for (let i = 0; i < steps; i++) {
+      const t = now + i * 0.042;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      const f = pitchDir === 'down' ? (900 - i * 65) : (520 + i * 75);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(Math.max(140, f), t);
+      env.gain.setValueAtTime(0.35, t);
+      env.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+      osc.connect(env); env.connect(masterGain);
+      osc.start(t); osc.stop(t + 0.04);
+    }
+  } else if (soundType === 'jump') {
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240 * dirScale, now);
+    osc.frequency.exponentialRampToValueAtTime(760 * dirScale, now + 0.18);
+    env.gain.setValueAtTime(0.65, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(env); env.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.26);
+  } else if (soundType === 'thud') {
+    // ドシン
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150 * dirScale, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+    env.gain.setValueAtTime(0.95, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    osc.connect(env); env.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.36);
+  } else if (soundType === 'chime') {
+    // ピンポーン（クイズ正解風）
+    const notes = [880, 1174.66];
+    notes.forEach((hz, idx) => {
+      const t = now + idx * 0.13;
+      const dur = idx === 0 ? 0.14 : 0.45;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(hz, t);
+      env.gain.setValueAtTime(0.001, t);
+      env.gain.linearRampToValueAtTime(0.6, t + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(env); env.connect(masterGain);
+      osc.start(t); osc.stop(t + dur + 0.03);
+    });
+  } else if (soundType === 'marimba') {
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(CONFIG.BASE_FREQ * dirScale, now);
+    env.gain.setValueAtTime(0.85, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(env); env.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.25);
+  } else if (soundType === 'glockenspiel') {
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(CONFIG.BASE_FREQ * 2.2 * dirScale, now);
+    env.gain.setValueAtTime(0.65, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(env); env.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.58);
+  } else if (soundType === 'cymbal') {
     const src = audioCtx.createBufferSource();
     src.buffer = getNoiseBuffer();
     const hp = audioCtx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.setValueAtTime(1600 + (i % 2) * 700, t);
+    hp.frequency.setValueAtTime(4200, now);
     const env = audioCtx.createGain();
-    env.gain.setValueAtTime(0.55, t);
-    env.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-    src.connect(hp);
-    hp.connect(env);
-    env.connect(masterGain);
-    src.start(t);
-    src.stop(t + 0.045);
+    env.gain.setValueAtTime(0.55, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    src.connect(hp); hp.connect(env); env.connect(masterGain);
+    src.start(now); src.stop(now + 0.9);
+  } else if (soundType === 'explosion') {
+    const src = audioCtx.createBufferSource();
+    src.buffer = getNoiseBuffer();
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1100, now);
+    lp.frequency.exponentialRampToValueAtTime(90, now + 0.65);
+    const env = audioCtx.createGain();
+    env.gain.setValueAtTime(0.95, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    src.connect(lp); lp.connect(env); env.connect(masterGain);
+    src.start(now); src.stop(now + 0.75);
   }
 }
 
-function playWindRiseSound() {
-  // 左旋回：風がふわっと吹き上がる音
-  initAudio();
-  const now = audioCtx.currentTime;
-  const src = audioCtx.createBufferSource();
-  src.buffer = getNoiseBuffer();
-  const bp = audioCtx.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.Q.value = 2.5;
-  bp.frequency.setValueAtTime(220, now);
-  bp.frequency.exponentialRampToValueAtTime(1900, now + 0.65);
+function triggerEvent(eventKey, pitchDir) {
+  const cfg = CONFIG.EVENTS[eventKey];
+  if (!cfg || !cfg.enabled) return;
+  playEventSound(cfg.type, pitchDir);
 
-  const env = audioCtx.createGain();
-  env.gain.setValueAtTime(0.001, now);
-  env.gain.linearRampToValueAtTime(0.65, now + 0.25);
-  env.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
-
-  src.connect(bp);
-  bp.connect(env);
-  env.connect(masterGain);
-  src.start(now);
-  src.stop(now + 0.8);
+  if (eventKey === 'jump' && CONFIG.RANDOM_CHORD_ON_JUMP) {
+    const candidates = CHORD_KEYS.filter(k => k !== currentChord);
+    currentChord = candidates[Math.floor(Math.random() * candidates.length)];
+    chordSelect.value = currentChord;
+    CONFIG.DEFAULT_CHORD = currentChord;
+    chordStat.textContent = currentChord;
+    saveConfig();
+  }
 }
 
 // ---------------------------------------------------------------------
-// 音色生成（単音 / 和音 / 足音）
+// ループ音色（東西南北＋速度連動）
 // ---------------------------------------------------------------------
-function getEnabledSounds() {
-  return Array.from(document.querySelectorAll('.sound-toggle'))
-    .filter(el => el.checked)
-    .map(el => el.value);
-}
-
 function getRootFreq() {
   const normEast = Math.max(-1, Math.min(1, eastOffset / CONFIG.EAST_WEST_MAX_UNITS));
-  const semitones = normEast * CONFIG.EAST_SEMITONES_RANGE;
-  return CONFIG.BASE_FREQ * Math.pow(2, semitones / 12);
+  return CONFIG.BASE_FREQ * Math.pow(2, (normEast * CONFIG.EAST_SEMITONES_RANGE) / 12);
 }
 
 function getNorthLengthFactor() {
-  // -1 (南: 短い) 〜 +1 (北: 長い)
   return Math.max(-1, Math.min(1, northOffset / CONFIG.NORTH_SOUTH_MAX_UNITS));
 }
 
-function triggerSingleVoice(type, rootFreq, durationSec, isChord) {
+function triggerLoopVoice(type, rootFreq, durationSec, isChord) {
   if (!audioCtx || audioCtx.state !== 'running') return;
   const now = audioCtx.currentTime;
   const intervals = isChord ? CHORDS[currentChord] : [0];
 
   if (type === 'footstep') {
     const factor = getNorthLengthFactor();
-    // 北ほど連続回数（2〜3回）、南ほど単発
     const count = factor > 0.35 ? 3 : (factor > -0.2 ? 2 : 1);
     for (let i = 0; i < count; i++) {
       const t = now + i * 0.11;
@@ -585,11 +828,8 @@ function triggerSingleVoice(type, rootFreq, durationSec, isChord) {
       const env = audioCtx.createGain();
       env.gain.setValueAtTime(0.85, t);
       env.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      src.connect(bp);
-      bp.connect(env);
-      env.connect(masterGain);
-      src.start(t);
-      src.stop(t + 0.11);
+      src.connect(bp); bp.connect(env); env.connect(masterGain);
+      src.start(t); src.stop(t + 0.11);
     }
     return;
   }
@@ -618,80 +858,51 @@ function triggerSingleVoice(type, rootFreq, durationSec, isChord) {
       env.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.35, durationSec * 1.1));
     } else if (type === 'bell') {
       osc.type = 'sine';
-      const over = audioCtx.createOscillator();
-      const overGain = audioCtx.createGain();
-      over.type = 'sine';
-      over.frequency.setValueAtTime(freq * 2.756, now);
-      overGain.gain.setValueAtTime(0.25 * gainScale, now);
-      overGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.7);
-      over.connect(overGain);
-      overGain.connect(masterGain);
-      over.start(now);
-      over.stop(now + durationSec + 0.05);
-
       env.gain.setValueAtTime(0.001, now);
       env.gain.linearRampToValueAtTime(0.65 * gainScale, now + 0.008);
       env.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.2, durationSec * 1.4));
     }
-
     osc.frequency.setValueAtTime(freq, now);
-    osc.connect(env);
-    env.connect(masterGain);
+    osc.connect(env); env.connect(masterGain);
     osc.start(now + idx * 0.012);
     osc.stop(now + durationSec + 0.08);
   });
 }
 
-// ---------------------------------------------------------------------
-// ループ制御
-// ---------------------------------------------------------------------
 function scheduleStep() {
   if (!isRunning) return;
-
   const now = performance.now();
   const moving = (now - lastMotionTime) < CONFIG.STOP_TIMEOUT_MS;
-  const active = moving || sustainToggle.checked;
-  const voices = getEnabledSounds();
+  const active = moving || CONFIG.SUSTAIN_ON_STOP;
+  const voices = CONFIG.LOOP_SOUNDS;
 
   let nextDelay = currentInterval;
-
   if (active && voices.length > 0) {
     const voice = voices[voiceIndex % voices.length];
     voiceIndex++;
-    voiceStat.textContent = voice;
-
-    const factor = getNorthLengthFactor(); // -1(南) 〜 +1(北)
-    const normNS = (factor + 1) / 2;
-    const durationSec = CONFIG.MIN_NOTE_DUR_SEC + normNS * (CONFIG.MAX_NOTE_DUR_SEC - CONFIG.MIN_NOTE_DUR_SEC);
-    const isChord = currentChord !== 'single';
-
-    triggerSingleVoice(voice, getRootFreq(), durationSec, isChord);
-
+    const factor = getNorthLengthFactor();
+    const durationSec = CONFIG.MIN_NOTE_DUR_SEC + ((factor + 1) / 2) * (CONFIG.MAX_NOTE_DUR_SEC - CONFIG.MIN_NOTE_DUR_SEC);
+    triggerLoopVoice(voice, getRootFreq(), durationSec, currentChord !== 'single');
     if (voice === 'footstep') {
-      // 南に行くほど休符（間隔）が長くなる
       const southFactor = Math.max(0, -factor);
       nextDelay = currentInterval * (1 + southFactor * (CONFIG.SOUTH_FOOTSTEP_REST_MULT - 1));
     }
     speedStat.textContent = `${Math.round(nextDelay)} ms`;
   } else {
     speedStat.textContent = '停止';
-    voiceStat.textContent = '-';
   }
 
   eastStat.textContent = eastOffset.toFixed(1);
   northStat.textContent = northOffset.toFixed(1);
   chordStat.textContent = currentChord;
-
   noteTimer = setTimeout(scheduleStep, Math.max(60, nextDelay));
 }
 
 // ---------------------------------------------------------------------
-// センサー処理（東西南北は加速度＋方位で射影）
+// センサー処理
 // ---------------------------------------------------------------------
 function handleOrientation(event) {
-  if (typeof event.alpha === 'number') {
-    currentAlphaDeg = event.alpha;
-  }
+  if (typeof event.alpha === 'number') currentAlphaDeg = event.alpha;
 }
 
 function handleMotion(event) {
@@ -699,23 +910,21 @@ function handleMotion(event) {
   const dt = lastMotionEventTime ? Math.min(0.1, (now - lastMotionEventTime) / 1000) : 0.02;
   lastMotionEventTime = now;
 
-  const acc = event.acceleration;
   const rot = event.rotationRate;
-
-  // 右旋回 / 左旋回 SE
   if (rot && typeof rot.alpha === 'number') {
     turnStat.textContent = `${Math.round(rot.alpha)}°/s`;
     if (now - lastTurnTime > CONFIG.TURN_COOLDOWN_MS) {
       if (rot.alpha > CONFIG.TURN_RATE_THRESHOLD) {
         lastTurnTime = now;
-        playGachaSound();
+        triggerEvent('turnRight', 'down');
       } else if (rot.alpha < -CONFIG.TURN_RATE_THRESHOLD) {
         lastTurnTime = now;
-        playWindRiseSound();
+        triggerEvent('turnLeft', 'up');
       }
     }
   }
 
+  const acc = event.acceleration;
   if (!acc) return;
   const ax = acc.x || 0;
   const ay = acc.y || 0;
@@ -725,10 +934,31 @@ function handleMotion(event) {
   // ジャンプ検知
   if (mag > CONFIG.JUMP_ACCEL_THRESHOLD && (now - lastJumpTime) > CONFIG.JUMP_COOLDOWN_MS) {
     lastJumpTime = now;
-    playJumpSound();
+    triggerEvent('jump', 'up');
   }
 
-  // 方位(alpha)で画面XYを東西/南北へ射影
+  // 上昇・下降の「止まったタイミング」検知
+  if (az > CONFIG.VERT_MOVE_THRESHOLD) {
+    vertPhase = 'rising';
+    vertStat.textContent = '上昇中';
+  } else if (az < -CONFIG.VERT_MOVE_THRESHOLD) {
+    vertPhase = 'falling';
+    vertStat.textContent = '下降中';
+  } else if (Math.abs(az) < CONFIG.VERT_STOP_THRESHOLD && (now - lastVertEventTime) > CONFIG.VERT_COOLDOWN_MS) {
+    if (vertPhase === 'rising') {
+      vertPhase = 'idle';
+      lastVertEventTime = now;
+      vertStat.textContent = '上昇停止';
+      triggerEvent('riseStop', 'up');
+    } else if (vertPhase === 'falling') {
+      vertPhase = 'idle';
+      lastVertEventTime = now;
+      vertStat.textContent = '下降停止';
+      triggerEvent('fallStop', 'down');
+    }
+  }
+
+  // 方位射影（東西南北）
   const rad = (currentAlphaDeg * Math.PI) / 180;
   const eastAcc = ax * Math.cos(rad) - ay * Math.sin(rad);
   const northAcc = ax * Math.sin(rad) + ay * Math.cos(rad);
@@ -736,11 +966,8 @@ function handleMotion(event) {
   if (mag > CONFIG.MOVE_THRESHOLD) {
     lastMotionTime = now;
     speedMag = speedMag * CONFIG.VELOCITY_DECAY + mag * (1 - CONFIG.VELOCITY_DECAY);
-
     eastOffset = Math.max(-CONFIG.EAST_WEST_MAX_UNITS, Math.min(CONFIG.EAST_WEST_MAX_UNITS, eastOffset + eastAcc * dt * 2.2));
     northOffset = Math.max(-CONFIG.NORTH_SOUTH_MAX_UNITS, Math.min(CONFIG.NORTH_SOUTH_MAX_UNITS, northOffset + northAcc * dt * 2.2));
-
-    // 向きに関係なく移動速度に比例してテンポ変更
     const normSpeed = Math.min(1, speedMag / 6.0);
     currentInterval = CONFIG.MAX_INTERVAL_MS - normSpeed * (CONFIG.MAX_INTERVAL_MS - CONFIG.MIN_INTERVAL_MS);
   } else {
@@ -750,28 +977,19 @@ function handleMotion(event) {
   }
 }
 
-// ---------------------------------------------------------------------
-// 開始・停止・テストパッド
-// ---------------------------------------------------------------------
 async function startApp() {
   initAudio();
   startKeepAlive();
-
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try {
-      const res = await DeviceMotionEvent.requestPermission();
-      if (res !== 'granted') return;
-    } catch (e) {}
+    try { if (await DeviceMotionEvent.requestPermission() !== 'granted') return; } catch (e) {}
   }
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   }
-
   isRunning = true;
   lastMotionTime = performance.now();
   window.addEventListener('deviceorientation', handleOrientation, true);
   window.addEventListener('devicemotion', handleMotion, true);
-
   toggleBtn.textContent = 'STOP / 停止';
   toggleBtn.classList.add('active');
   scheduleStep();
@@ -783,7 +1001,6 @@ function stopApp() {
   window.removeEventListener('deviceorientation', handleOrientation, true);
   window.removeEventListener('devicemotion', handleMotion, true);
   stopKeepAlive();
-
   toggleBtn.textContent = 'START / センサー開始';
   toggleBtn.classList.remove('active');
   speedStat.textContent = '停止';
@@ -791,9 +1008,12 @@ function stopApp() {
 
 toggleBtn.addEventListener('click', () => (isRunning ? stopApp() : startApp()));
 resetOffsetBtn.addEventListener('click', () => { eastOffset = 0; northOffset = 0; });
-chordSelect.addEventListener('change', () => { currentChord = chordSelect.value; chordStat.textContent = currentChord; });
+resetDefaultsBtn.addEventListener('click', () => {
+  CONFIG = cloneDefaults();
+  saveConfig();
+  syncUIFromConfig();
+});
 
-// テスト操作パッド
 const pulseMove = (dEast, dNorth, speedBoost) => {
   if (!isRunning) startApp();
   eastOffset = Math.max(-CONFIG.EAST_WEST_MAX_UNITS, Math.min(CONFIG.EAST_WEST_MAX_UNITS, eastOffset + dEast));
@@ -804,15 +1024,17 @@ const pulseMove = (dEast, dNorth, speedBoost) => {
   lastMotionTime = performance.now();
 };
 
+document.getElementById('testTurnR').addEventListener('click', () => { if (!isRunning) startApp(); triggerEvent('turnRight', 'down'); });
+document.getElementById('testTurnL').addEventListener('click', () => { if (!isRunning) startApp(); triggerEvent('turnLeft', 'up'); });
+document.getElementById('testJump').addEventListener('click', () => { if (!isRunning) startApp(); triggerEvent('jump', 'up'); });
+document.getElementById('testRiseStop').addEventListener('click', () => { if (!isRunning) startApp(); vertStat.textContent = '上昇停止'; triggerEvent('riseStop', 'up'); });
+document.getElementById('testFallStop').addEventListener('click', () => { if (!isRunning) startApp(); vertStat.textContent = '下降停止'; triggerEvent('fallStop', 'down'); });
+document.getElementById('testStop').addEventListener('click', () => { lastMotionTime = 0; speedMag = 0; });
 document.getElementById('testEast').addEventListener('click', () => pulseMove(2.5, 0, 1.0));
 document.getElementById('testWest').addEventListener('click', () => pulseMove(-2.5, 0, 1.0));
 document.getElementById('testNorth').addEventListener('click', () => pulseMove(0, 3.0, 1.0));
-document.getElementById('testSouth').addEventListener('click', () => pulseMove(0, -3.0, 0.5));
-document.getElementById('testSpeed').addEventListener('click', () => pulseMove(0, 0, 3.5));
-document.getElementById('testStop').addEventListener('click', () => { lastMotionTime = 0; speedMag = 0; });
-document.getElementById('testJump').addEventListener('click', () => { if (!isRunning) startApp(); playJumpSound(); });
-document.getElementById('testTurnR').addEventListener('click', () => { if (!isRunning) startApp(); playGachaSound(); });
-document.getElementById('testTurnL').addEventListener('click', () => { if (!isRunning) startApp(); playWindRiseSound(); });
+
+syncUIFromConfig();
 </script>
 </body>
 </html>
